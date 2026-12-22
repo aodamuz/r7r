@@ -1,7 +1,8 @@
 [package]
 name = "radio-cli"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
 
 [dependencies]
 radio-api = { version = "0.1.0", path = "../radio-api" }
@@ -11,3 +12,6 @@ radio-db = { version = "0.1.0", path = "../radio-db" }
 radio-dsp = { version = "0.1.0", path = "../radio-dsp" }
 radio-ingest = { version = "0.1.0", path = "../radio-ingest" }
 radio-scheduler = { version = "0.1.0", path = "../radio-scheduler" }
+
+[lints]
+workspace = true
