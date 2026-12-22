@@ -1,0 +1,13 @@
+[package]
+name = "radio-cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+radio-api = { version = "0.1.0", path = "../radio-api" }
+radio-audio = { version = "0.1.0", path = "../radio-audio" }
+radio-core = { version = "0.1.0", path = "../radio-core" }
+radio-db = { version = "0.1.0", path = "../radio-db" }
+radio-dsp = { version = "0.1.0", path = "../radio-dsp" }
+radio-ingest = { version = "0.1.0", path = "../radio-ingest" }
+radio-scheduler = { version = "0.1.0", path = "../radio-scheduler" }
