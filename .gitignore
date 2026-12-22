@@ -1,0 +1,21 @@
+# Rust
+target/
+
+# Node
+node_modules/
+dist/
+
+# Tauri
+src-tauri/binaries/
+
+# CI
+ci-logs/
+
+# Local tooling (not versioned)
+.agents/
+.agents/skills/
+.claude/skills/
+
+# Local data
+*.db
+*.keyfile
