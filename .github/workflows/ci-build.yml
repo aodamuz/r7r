@@ -136,30 +136,25 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseDraft: true
-      - name: Stage clean release artifacts
+      - name: Stage release installers
         shell: pwsh
         run: |
           $out = "ci-artifacts/windows-x64"
           $release = "src-tauri/target/x86_64-pc-windows-msvc/release"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item "$release/radio-desktop.exe" "$out/radio-desktop.exe"
           Copy-Item "$release/bundle/nsis/*.exe" "$out/"
           Copy-Item "$release/bundle/msi/*.msi" "$out/"
-          Copy-Item "src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe" "$out/radio-ingest-x86_64-pc-windows-msvc.exe"
-          Copy-Item "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe" "$out/ffmpeg-x86_64-pc-windows-msvc.exe"
-          Copy-Item "src-tauri/binaries/ffmpeg-LICENSE.txt" "$out/ffmpeg-LICENSE.txt"
           Get-ChildItem -Path $out -File | Sort-Object Name | Format-Table Name, Length
-      - name: Verify one binary per component
+      - name: Verify installer pair
         shell: pwsh
         run: |
           $out = "ci-artifacts/windows-x64"
           $files = @(Get-ChildItem -Path $out -File)
-          foreach ($pattern in @("radio-desktop.exe", "radio-ingest-x86_64-pc-windows-msvc.exe", "ffmpeg-x86_64-pc-windows-msvc.exe")) {
-            $matches = @($files | Where-Object { $_.Name -like $pattern })
-            if ($matches.Count -ne 1) {
-              Write-Error "Expected exactly one binary matching '$pattern' in $out, found $($matches.Count)"
-              exit 1
-            }
+          $setup = @($files | Where-Object { $_.Name -like "*-setup.exe" })
+          $msi = @($files | Where-Object { $_.Extension -eq ".msi" })
+          if ($files.Count -ne 2 -or $setup.Count -ne 1 -or $msi.Count -ne 1) {
+            Write-Error "Expected exactly one NSIS installer and one MSI in $out, found $($files.Count) files"
+            exit 1
           }
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
