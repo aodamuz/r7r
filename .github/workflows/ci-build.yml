@@ -94,9 +94,37 @@ jobs:
           }
           Get-Item "src-tauri/target/nextest/ci/junit.xml" | Select-Object FullName, Length
 
+  build-ffmpeg:
+    name: Build FFmpeg audio-only (Windows)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install cross-compilation toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils-mingw-w64-x86-64 \
+            g++-mingw-w64-x86-64 \
+            gcc-mingw-w64-x86-64 \
+            make \
+            nasm \
+            pkg-config \
+            xz-utils
+      - name: Build FFmpeg audio-only sidecar
+        run: node scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc
+      - name: Upload FFmpeg sidecar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffmpeg-x86_64-pc-windows-msvc
+          if-no-files-found: error
+          path: src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
+
   build-and-package:
     name: Build and package (Windows)
-    needs: [lint-and-typecheck, rust-tests]
+    needs: [lint-and-typecheck, rust-tests, build-ffmpeg]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -125,8 +153,63 @@ jobs:
         run: |
           mkdir -p src-tauri/binaries
           cp src-tauri/target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe
-      - name: Fetch FFmpeg essentials sidecar
-        run: pnpm exec tsx scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc
+      - name: Download FFmpeg sidecar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ffmpeg-x86_64-pc-windows-msvc
+          path: src-tauri/binaries
+      - name: Verify FFmpeg audio-only sidecar
+        shell: pwsh
+        run: |
+          $ff = "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe"
+          if (-not (Test-Path $ff)) {
+            Write-Error "FFmpeg sidecar not found at $ff"
+            exit 1
+          }
+          $version = & $ff -hide_banner -version 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "ffmpeg -version failed: $version"
+            exit 1
+          }
+          Write-Host $version
+          $encoders = & $ff -hide_banner -encoders 2>&1 | Out-String
+          foreach ($name in @("libmp3lame", "libopus", "libvorbis", "aac", "flac", "alac")) {
+            if ($encoders -notmatch "(?m)^\s*A\S*\s+$name\s") {
+              Write-Error "FFmpeg missing audio encoder: $name"
+              exit 1
+            }
+          }
+          $protocols = & $ff -hide_banner -protocols 2>&1 | Out-String
+          foreach ($proto in @("http", "https")) {
+            if ($protocols -notmatch "(?m)^\s*$proto\s*$") {
+              Write-Error "FFmpeg missing protocol: $proto"
+              exit 1
+            }
+          }
+          $tmp = "ci-artifacts/ffmpeg-smoke"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          $pcm = Join-Path $tmp "input.pcm"
+          $bytes = New-Object byte[] (48000 * 2 * 2)
+          [IO.File]::WriteAllBytes($pcm, $bytes)
+          function Test-Transcode([string]$destName, [string[]]$encodeArgs) {
+            $dest = Join-Path $tmp $destName
+            & $ff -hide_banner -loglevel error -y -f s16le -ar 48000 -ac 2 -i $pcm @encodeArgs $dest
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest) -or (Get-Item $dest).Length -eq 0) {
+              Write-Error "FFmpeg transcode failed: $destName"
+              exit 1
+            }
+            & $ff -hide_banner -loglevel error -i $dest -f null -
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "FFmpeg decode failed: $destName"
+              exit 1
+            }
+          }
+          Test-Transcode "out.mp3" @("-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3")
+          Test-Transcode "out.opus" @("-c:a", "libopus", "-b:a", "96k", "-f", "ogg")
+          Test-Transcode "out.ogg" @("-c:a", "libvorbis", "-q:a", "4", "-f", "ogg")
+          Test-Transcode "out.m4a" @("-c:a", "aac", "-b:a", "128k", "-f", "ipod")
+          Test-Transcode "out.flac" @("-c:a", "flac", "-f", "flac")
+          Get-ChildItem $tmp | Sort-Object Name | Format-Table Name, Length
       - name: Build and bundle desktop app
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
