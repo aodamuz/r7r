@@ -132,7 +132,7 @@
   - **Detalle:** Registrar fecha, tag y SHA de cada Action en `docs/versions.md`. **No** hardcodear versiones sin verificarlas; los workflows usarán `@<SHA> # <tag>`.
   - **Aceptación / Test:** `docs/versions.md` contiene SHA verificables con `gh api` a la fecha de creación.
 
-- [ ] **[F0-17]** Crear workflow `.github/workflows/ci-build.yml` con gate estricto y matriz Windows activa
+- [x] **[F0-17]** Crear workflow `.github/workflows/ci-build.yml` con gate estricto y matriz Windows activa
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.github/workflows/ci-build.yml`
   - **Comando CLI (si aplica):** `N/A` (YAML; validar sintaxis con el propio run de GitHub o `pnpm dlx yaml-lint`)
