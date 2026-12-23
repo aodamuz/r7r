@@ -304,6 +304,7 @@ export function ffmpegConfigureArgs(prefix: string, hostTriple: string): string[
     '--target-os=mingw32',
     '--arch=x86_64',
     '--enable-cross-compile',
+    '--pkg-config=pkg-config',
     '--pkg-config-flags=--static',
     '--disable-shared',
     '--enable-static',

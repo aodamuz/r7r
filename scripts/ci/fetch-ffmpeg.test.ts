@@ -58,6 +58,7 @@ describe('fetch-ffmpeg / build-ffmpeg', () => {
       '--target-os=mingw32',
       '--prefix=/opt/ffmpeg',
       '--cross-prefix=x86_64-w64-mingw32-',
+      '--pkg-config=pkg-config',
       '--pkg-config-flags=--static',
       '--disable-swscale',
       '--disable-ffprobe',
