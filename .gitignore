@@ -21,6 +21,7 @@ src-tauri/binaries/
 
 # CI
 ci-logs/
+ci-artifacts/
 
 # Local tooling (not versioned)
 .agents/

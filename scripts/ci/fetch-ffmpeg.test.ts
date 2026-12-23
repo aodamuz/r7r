@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  assertEssentialsVersion,
   extractArchive,
   installArchive,
   loadLock,
@@ -77,11 +78,23 @@ describe('fetch-ffmpeg', () => {
     expect(() => parseArgs(['--bogus'])).toThrow(/Unknown argument/)
   })
 
-  it('pins a verifiable windows build in the lock file', () => {
+  it('accepts an essentials build version banner', () => {
+    const output = 'ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026'
+    expect(() => assertEssentialsVersion(output)).not.toThrow()
+  })
+
+  it('rejects a full build version banner', () => {
+    const output = 'ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026'
+    expect(() => assertEssentialsVersion(output)).toThrow(/essentials build/)
+  })
+
+  it('pins a verifiable windows essentials build in the lock file', () => {
     const lock = loadLock(join(import.meta.dirname, 'ffmpeg.lock.json'))
     const spec = lock.targets['x86_64-pc-windows-msvc']
     expect(spec).toBeDefined()
     expect(spec?.url.startsWith('https://github.com/GyanD/codexffmpeg/releases/download/')).toBe(true)
+    expect(spec?.url).toContain('-essentials_build.zip')
+    expect(spec?.binaryEntry).toContain('-essentials_build/')
     expect(spec?.sha256).toMatch(/^[0-9a-f]{64}$/)
   })
 })

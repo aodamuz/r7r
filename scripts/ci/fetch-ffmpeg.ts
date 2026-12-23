@@ -142,14 +142,29 @@ export async function fetchFfmpeg(options: FetchOptions): Promise<InstalledFfmpe
   return installArchive(data, spec, resolve(options.outDir), options.target)
 }
 
-export function printVersion(binaryPath: string): void {
-  const result = spawnSync(binaryPath, ['-version'], { stdio: 'inherit' })
+export function getVersionOutput(binaryPath: string): string {
+  const result = spawnSync(binaryPath, ['-version'], { encoding: 'utf8' })
   if (result.error !== undefined) {
     throw result.error
   }
   if (result.status !== 0) {
     throw new Error(`ffmpeg -version exited with code ${String(result.status)}`)
   }
+  return `${result.stdout ?? ''}${result.stderr ?? ''}`
+}
+
+export function assertEssentialsVersion(versionOutput: string): void {
+  if (!versionOutput.includes('-essentials_build')) {
+    throw new Error(
+      'Expected an FFmpeg essentials build: version output must include "-essentials_build"',
+    )
+  }
+}
+
+export function printVersion(binaryPath: string): void {
+  const versionOutput = getVersionOutput(binaryPath)
+  assertEssentialsVersion(versionOutput)
+  process.stdout.write(versionOutput)
 }
 
 async function main(): Promise<void> {
