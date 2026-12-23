@@ -15,10 +15,10 @@ no cubre (Opus).
 
 1. **Decodificación nativa primero:** `radio-dsp` usa `symphonia` con las features
    `aac,mp3,flac,wav,ogg,vorbis,isomp4,pcm,adpcm` para decodificar en proceso.
-2. **FFmpeg aislado en el sidecar:** el binario `ffmpeg` essentials se empaqueta como
-   `externalBin` y **solo** lo invoca `radio-ingest` (proceso aparte, stdio JSONL,
-   watchdogs de RAM/tiempo, prioridad baja). Nunca se enlaza ni se carga en el proceso
-   de `radio-audio`.
+2. **FFmpeg aislado en el sidecar:** el binario `ffmpeg` audio-only (LGPL, sin
+   códecs de vídeo) se empaqueta como `externalBin` y **solo** lo invoca
+   `radio-ingest` (proceso aparte, stdio JSONL, watchdogs de RAM/tiempo, prioridad
+   baja). Nunca se enlaza ni se carga en el proceso de `radio-audio`.
 3. **Fallback de decode Opus:** symphonia no soporta Opus; cuando el formato no es
    decodificable por symphonia se delega en `radio-ingest` → FFmpeg.
 
@@ -27,6 +27,11 @@ no cubre (Opus).
 - El callback de audio en tiempo real nunca depende de FFmpeg: trabaja sobre PCM/chunks
   ya ingeridos.
 - symphonia no soporta Opus: queda documentado y cubierto por el fallback en F6-07.
-- El binario FFmpeg se fija por URL + SHA-256 en `scripts/ci/ffmpeg.lock.json`
-  (GyanD/codexffmpeg 9.1 essentials, build GPLv3) y se instala como sidecar separado.
+- El binario FFmpeg se compila en CI (job `build-ffmpeg`, runner Ubuntu con
+  mingw-w64) a partir de fuentes fijadas por URL + SHA-256 en
+  `scripts/ci/ffmpeg.lock.json`: FFmpeg 9.1 (LGPLv2.1+, sin `--enable-gpl`), LAME
+  3.100, libogg 1.3.6, libvorbis 1.3.7 y Opus 1.6. El build es solo audio (sin vídeo
+  ni x264/x265/aom/vpx), con protocolos HTTP/HTTPS vía SChannel y filtros
+  `loudnorm`/`aresample`; se publica como artefacto y se verifica en Windows con
+  transcodificaciones reales MP3, Opus, Vorbis, AAC y FLAC. El binario resultante pesa ~6,8 MB frente a los ~105 MB del build GyanD essentials (~94 % menos).
 - La validación temprana de symphonia se hace en F0-25 (`radio-dsp`).

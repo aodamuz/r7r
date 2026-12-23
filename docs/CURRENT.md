@@ -156,21 +156,21 @@
   - **Detalle:** `src-tauri/.config/nextest.toml` con perfil `ci`: `fail-fast = false`, `slow-timeout = { period = "60s", terminate-after = 3 }`, sección `[profile.ci.junit] path = "junit.xml"` (relativo a la raíz del workspace `src-tauri`, por lo que el informe queda en `src-tauri/target/nextest/ci/junit.xml`). Este job es gate obligatorio del build.
   - **Aceptación / Test:** El run produce `src-tauri/target/nextest/ci/junit.xml`; un test fallido en `radio-core` impide ejecutar `build-and-package`.
 
-- [x] **[F0-20]** Implementar script TS `scripts/ci/fetch-ffmpeg.ts` para descargar/verificar/renombrar FFmpeg essentials
+- [x] **[F0-20]** Implementar script TS `scripts/ci/fetch-ffmpeg.ts` para compilar/verificar FFmpeg audio-only (LGPL)
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
-  - **Paquete / Archivos:** `scripts/ci/fetch-ffmpeg.ts`, `scripts/ci/ffmpeg.lock.json`, `scripts/ci/fetch-ffmpeg.test.ts`
-  - **Comando CLI (si aplica):** `pnpm add -D -w tsx` → ejecución `pnpm exec tsx scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc`
+  - **Paquete / Archivos:** `scripts/ci/fetch-ffmpeg.ts`, `scripts/ci/ffmpeg.lock.json`, `scripts/ci/fetch-ffmpeg.test.ts`, `.github/workflows/ci-build.yml`
+  - **Comando CLI (si aplica):** job `build-ffmpeg` en `ubuntu-latest` (`apt-get install gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 nasm pkg-config xz-utils`) → `node scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc`
   - **Depende de:** F0-12, F0-13
-  - **Detalle:** Descarga el zip configurable (URL + SHA-256 fijados en `ffmpeg.lock.json`), verifica hash (si no coincide aborta), extrae `ffmpeg.exe` y `ffmpeg-LICENSE.txt` (o equivalente), lo copia como `src-tauri/binaries/ffmpeg-<triple>.exe` (caché en `src-tauri/target/ffmpeg-cache`), imprime `ffmpeg -version`. Portable para futuras URLs Linux/macOS.
-  - **Aceptación / Test:** `pnpm test:scripts` verde; ejecución local genera el binario con sufijo del target triple.
+  - **Detalle:** Descarga fuentes fijadas por URL + SHA-256 en `ffmpeg.lock.json` (FFmpeg 9.1, LAME 3.100, libogg 1.3.6, libvorbis 1.3.7, Opus 1.6), verifica cada hash y compila estáticamente con mingw-w64 **sin `--enable-gpl`**. El build es solo audio (sin vídeo ni x264/x265/aom/vpx): encoders `libmp3lame`, `libopus`, `libvorbis`, `aac`, `flac`, `alac`; decoders de audio y PCM; demuxers PCM crudos (`pcm_s16le`, `pcm_s24le`, `pcm_s32le`, `pcm_f32le`, `pcm_f64le`, nombres de configure de FFmpeg 9.1; en CLI `-f s16le`); protocolos HTTP/HTTPS vía SChannel; filtros `aresample`/`loudnorm`. Instala `src-tauri/binaries/ffmpeg-<triple>.exe` (stripped) y `ffmpeg-LICENSE.txt` con avisos LGPL/BSD de FFmpeg, LAME, libogg, libvorbis y Opus. Sustituye al binario GyanD essentials de 105 MB para reducir el peso del instalador y distribución.
+  - **Aceptación / Test:** `pnpm test:scripts` verde (tests de hash, parseo, lock y flags de configure); job `build-ffmpeg` verde; en Windows, `Verify FFmpeg audio-only sidecar` valida versión, encoders, protocolos `http`/`https` y transcodifica+decodifica realmente MP3, Opus, Vorbis, AAC y FLAC.
 
-- [ ] **[F0-21]** Implementar job `build-and-package` con `tauri-action`, sidecar target-triple y artefactos descargables
+- [x] **[F0-21]** Implementar job `build-and-package` con `tauri-action`, sidecar target-triple y artefactos descargables
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.github/workflows/ci-build.yml`, `src-tauri/tauri.conf.json`
-  - **Comando CLI (si aplica):** `cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml` → `cp src-tauri/target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe` → `pnpm exec tsx scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc` → `tauri-apps/tauri-action@<SHA>` con `args: --target x86_64-pc-windows-msvc` (la acción detecta `src-tauri` y su workspace; `rust-cache` usa `workspaces: src-tauri -> target`)
+  - **Comando CLI (si aplica):** `cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml` → `cp src-tauri/target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe` → descarga del artefacto `ffmpeg-x86_64-pc-windows-msvc` del job `build-ffmpeg` → verificación PowerShell del sidecar FFmpeg → `tauri-apps/tauri-action@<SHA>` con `args: --target x86_64-pc-windows-msvc` (la acción detecta `src-tauri` y su workspace; `rust-cache` usa `workspaces: src-tauri -> target`)
   - **Depende de:** F0-19, F0-20
-  - **Detalle:** `tauri.conf.json` con `bundle.externalBin: ["binaries/radio-ingest", "binaries/ffmpeg"]`. Subida de artefactos (instalador NSIS/MSI + exe) con `actions/upload-artifact` en cada push/PR; *draft release* solo en tags (`permissions: contents: write` acotado al job). Build sin firma en dev.
-  - **Aceptación / Test:** Run verde en `main`; el artefacto descargado contiene instalador + binarios sidecar con sufijo target triple.
+  - **Detalle:** `tauri.conf.json` con `bundle.externalBin: ["binaries/radio-ingest", "binaries/ffmpeg"]`. El job `build-and-package` depende de `lint-and-typecheck`, `rust-tests` y `build-ffmpeg`; verifica el FFmpeg audio-only en Windows (versión, encoders `libmp3lame`/`libopus`/`libvorbis`/`aac`/`flac`/`alac`, protocolos `http`/`https`, transcodificación+decodificación real MP3/Opus/Vorbis/AAC/FLAC); empaqueta instaladores NSIS/MSI, asienta exactamente 5 archivos sueltos en `windows-x64` (`radio-desktop.exe`, `radio-ingest-<triple>.exe`, `ffmpeg-<triple>.exe`, `r7r-radio_<ver>_x64-setup.exe`, `r7r-radio_<ver>_x64_en-US.msi`) y los sube con `actions/upload-artifact` en cada push/PR; *draft release* solo en tags (`permissions: contents: write` acotado al job). Build sin firma en dev.
+  - **Aceptación / Test:** Run verde en `main` (run `51244594830`); el artefacto descargado `windows-x64` contiene exactamente 5 archivos: instaladores NSIS/MSI + `radio-desktop.exe` + binarios sidecar con sufijo target triple (`ffmpeg-x86_64-pc-windows-msvc.exe` 6,77 MB, ~94 % menor que los 105 MB del build GyanD essentials).
 
 - [x] **[F0-22]** Implementar script TS `scripts/ci/failure-report.ts` (diagnóstico automático de fallos para IA)
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
@@ -212,13 +212,13 @@
   - **Detalle:** Módulo `asio` vacío con `#[cfg(feature = "asio")]`; documentar que el SDK propietario Steinberg **no** se sube al repo público y que la feature es opt-in y solo Windows.
   - **Aceptación / Test:** `cargo check -p radio-audio --manifest-path src-tauri/Cargo.toml` y `cargo check -p radio-audio --features asio --manifest-path src-tauri/Cargo.toml` compilan; el job por defecto nunca activa `asio`.
 
-- [ ] **[F0-27]** Auditoría de licencias: `cargo-deny`, evidencia de licencia de FFmpeg essentials y `THIRD_PARTY_NOTICES.md`
+- [ ] **[F0-27]** Auditoría de licencias: `cargo-deny`, evidencia de licencia de FFmpeg audio-only y `THIRD_PARTY_NOTICES.md`
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `deny.toml`, `THIRD_PARTY_NOTICES.md`, `docs/licenses/ffmpeg-evidence.txt`
   - **Comando CLI (si aplica):** `cargo install cargo-deny --locked` → `cargo deny init` → `cargo deny check licenses` (desde `src-tauri/` o con `--manifest-path src-tauri/Cargo.toml`) · `ffmpeg -L` / `ffmpeg -version` / `ffmpeg -encoders` (grep `aac`) volcados a `docs/licenses/ffmpeg-evidence.txt`
   - **Depende de:** F0-20, F0-24, F0-25
-  - **Detalle:** Determinar y documentar si el build `essentials` descargado es **GPLv3 o LGPL**, confirmar encoder `aac` nativo, ausencia del SDK ASIO en el repo, y política de distribución (sidecar separado vía `externalBin`, no enlazado). Añadir paso `cargo deny check licenses` (o adjudicación) al job lint cuando esté estable.
-  - **Aceptación / Test:** `cargo deny check licenses` pasa; `THIRD_PARTY_NOTICES.md` incluye versión/hash del zip de FFmpeg, conclusión de licencia y texto/ubicación de la licencia.
+  - **Detalle:** Documentar que el sidecar FFmpeg audio-only se compila sin `--enable-gpl` (LGPLv2.1+), con LAME 3.100 (LGPLv2.0), libogg 1.3.6, libvorbis 1.3.7 y Opus 1.6 (BSD-3-Clause), según las fuentes/hashes de `scripts/ci/ffmpeg.lock.json` y el `ffmpeg-LICENSE.txt` generado; confirmar encoder `aac` nativo, ausencia del SDK ASIO en el repo, y política de distribución (sidecar separado vía `externalBin`, no enlazado). Añadir paso `cargo deny check licenses` (o adjudicación) al job lint cuando esté estable.
+  - **Aceptación / Test:** `cargo deny check licenses` pasa; `THIRD_PARTY_NOTICES.md` incluye versión/hashes de las fuentes FFmpeg y libs, conclusión de licencia LGPL y texto/ubicación de las licencias.
 
 - [x] **[F0-28]** Documentar arquitectura base y ADRs iniciales
   - **Ámbito / Skill:** `CI/Docs`

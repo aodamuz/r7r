@@ -28,7 +28,7 @@
 └───────────────────────────────────────────────┬──────────────────────────────────────────────────┘
                                                 │ sidecar aislado (stdio JSONL + watchdog RAM/tiempo + prioridad baja + gate CPU)
                                   ┌─────────────▼──────────────┐         ┌─────────────────────────────┐
-                                  │ radio-ingest (bin) ────────┼────────►│ ffmpeg essentials (bin)     │
+                                  │ radio-ingest (bin) ────────┼────────►│ ffmpeg audio-only (bin)     │
                                   │ decode/encode/DSP/chunks   │         │ solo invocado por ingest    │
                                   └─────────────┬──────────────┘         └─────────────────────────────┘
                                                 ▼
@@ -94,5 +94,5 @@
   `radio-api` (lib), `radio-ingest` y `radio-cli` (bin).
 - Frontend en la raíz: Vite 8 + Preact + Tailwind CSS v4 + Preact Signals + Vitest (`src/`, `packages/*`, `vite.config.ts`, `vitest.config.ts`); `src-tauri`: host Tauri v2 (`radio-desktop`).
 - `src-tauri/.config/nextest.toml` (perfil `ci` con JUnit en `src-tauri/target/nextest/ci/junit.xml`).
-- `scripts/ci/fetch-ffmpeg.ts` + `ffmpeg.lock.json`: sidecar FFmpeg essentials fijado por SHA-256.
+- `scripts/ci/fetch-ffmpeg.ts` + `ffmpeg.lock.json`: compila en CI el sidecar FFmpeg audio-only (LGPL) a partir de fuentes fijadas por SHA-256 (FFmpeg 9.1, LAME, libogg, libvorbis, Opus).
 - `scripts/ci/failure-report.ts`: diagnóstico automático de fallos de CI.
