@@ -55,8 +55,10 @@ describe('fetch-ffmpeg / build-ffmpeg', () => {
     const args = ffmpegConfigureArgs('/opt/ffmpeg', 'x86_64-w64-mingw32')
     for (const required of [
       '--enable-cross-compile',
-      '--target-os',
-      'mingw32',
+      '--target-os=mingw32',
+      '--prefix=/opt/ffmpeg',
+      '--cross-prefix=x86_64-w64-mingw32-',
+      '--pkg-config-flags=--static',
       '--disable-swscale',
       '--disable-ffprobe',
       '--disable-autodetect',
@@ -80,8 +82,12 @@ describe('fetch-ffmpeg / build-ffmpeg', () => {
     expect(args).not.toContain('--disable-network')
     expect(args).not.toContain('--enable-gpl')
     expect(args.join(' ')).not.toMatch(/libx264|libx265|libaom|libvpx/)
-    expect(args).toContain('-I/opt/ffmpeg/include -static -static-libgcc -static-libstdc++')
-    expect(args).toContain('-L/opt/ffmpeg/lib -static -static-libgcc -static-libstdc++')
+    expect(args).toContain(
+      '--extra-cflags=-I/opt/ffmpeg/include -static -static-libgcc -static-libstdc++',
+    )
+    expect(args).toContain(
+      '--extra-ldflags=-L/opt/ffmpeg/lib -static -static-libgcc -static-libstdc++',
+    )
   })
 
   it('configures static audio libraries for the cross toolchain', () => {

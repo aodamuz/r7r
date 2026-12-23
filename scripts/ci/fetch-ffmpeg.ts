@@ -299,15 +299,12 @@ function componentFlags(flag: string, names: string[]): string[] {
 
 export function ffmpegConfigureArgs(prefix: string, hostTriple: string): string[] {
   return [
-    '--prefix',
-    prefix,
-    '--cross-prefix',
-    `${hostTriple}-`,
-    '--target-os',
-    'mingw32',
-    '--arch',
-    'x86_64',
+    `--prefix=${prefix}`,
+    `--cross-prefix=${hostTriple}-`,
+    '--target-os=mingw32',
+    '--arch=x86_64',
     '--enable-cross-compile',
+    '--pkg-config-flags=--static',
     '--disable-shared',
     '--enable-static',
     '--enable-pic',
@@ -351,10 +348,8 @@ export function ffmpegConfigureArgs(prefix: string, hostTriple: string): string[
     ...componentFlags('muxer', FFMPEG_MUXERS),
     ...componentFlags('filter', FFMPEG_FILTERS),
     '--enable-bsf=aac_adtstoasc',
-    '--extra-cflags',
-    `-I${prefix}/include -static -static-libgcc -static-libstdc++`,
-    '--extra-ldflags',
-    `-L${prefix}/lib -static -static-libgcc -static-libstdc++`,
+    `--extra-cflags=-I${prefix}/include -static -static-libgcc -static-libstdc++`,
+    `--extra-ldflags=-L${prefix}/lib -static -static-libgcc -static-libstdc++`,
   ]
 }
 
