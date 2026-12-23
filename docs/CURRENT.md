@@ -204,7 +204,7 @@
   - **Detalle:** Fixtures pequeños y licenciables (WAV generado en test; uno de MP3/FLAC/OGG/Opus). Confirmar en test que Opus **no** está soportado por symphonia y dejarlo documentado para el fallback por FFmpeg (F6-07). Test decodifica al menos WAV + un formato comprimido.
   - **Aceptación / Test:** `rust-tests` verde; el test reporta sample rate, canales y frames decodificados.
 
-- [ ] **[F0-26]** Declarar feature flag `asio` aislado (sin romper el build por defecto)
+- [x] **[F0-26]** Declarar feature flag `asio` aislado (sin romper el build por defecto)
   - **Ámbito / Skill:** `Rust`
   - **Paquete / Archivos:** `crates/radio-audio/Cargo.toml`, `crates/radio-audio/src/lib.rs`, `docs/adr/0005-asio.md`
   - **Comando CLI (si aplica):** `N/A` (`[features] asio = []` es campo de configuración sin CLI; se conectará a `cpal/asio` en F6-18)
