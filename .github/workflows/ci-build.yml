@@ -69,6 +69,14 @@ jobs:
           tool: nextest
       - name: Run tests
         run: cargo nextest run --workspace --profile ci --no-fail-fast
+      - name: Verify JUnit report
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "target/nextest/ci/junit.xml")) {
+            Write-Error "JUnit report not found at target/nextest/ci/junit.xml"
+            exit 1
+          }
+          Get-Item "target/nextest/ci/junit.xml" | Select-Object FullName, Length
 
   build-and-package:
     name: Build and package (Windows)
