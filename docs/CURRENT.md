@@ -20,7 +20,7 @@
   - **Detalle:** El directorio está vacío al redactar este plan. Solicitar al usuario ambos archivos en la raíz; no modificar su contenido en esta tarea. Son bloqueantes para toda la Fase 12 y para la Fase 16 (iconos).
   - **Aceptación / Test:** `test -f design.jpg && test -f styles.css` y ambos versionados en git sin estar ignorados.
 
-- [ ] **[F0-03]** Instalar toolchain Rust estable con `rustfmt` y `clippy`
+- [x] **[F0-03]** Instalar toolchain Rust estable con `rustfmt` y `clippy`
   - **Ámbito / Skill:** `Rust`
   - **Paquete / Archivos:** (sistema), `rust-toolchain.toml` (creado en F0-06)
   - **Comando CLI (si aplica):** `rustup toolchain install stable --profile minimal --component rustfmt --component clippy` → `rustup default stable`
@@ -28,7 +28,7 @@
   - **Detalle:** Dejar toolchain global lista para desarrollo local; CI usará su propia Action (F0-18).
   - **Aceptación / Test:** `cargo --version`, `cargo fmt --version`, `cargo clippy --version` devuelven versión.
 
-- [ ] **[F0-04]** Activar pnpm vía Corepack y crear raíz del workspace JS
+- [x] **[F0-04]** Activar pnpm vía Corepack y crear raíz del workspace JS
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `package.json` (raíz), `pnpm-workspace.yaml`
   - **Comando CLI (si aplica):** `corepack enable` → crear manualmente `package.json` mínimo (`private: true`) → `corepack use pnpm@latest` (fija `packageManager` en `package.json`)
@@ -36,7 +36,7 @@
   - **Detalle:** `pnpm-workspace.yaml` con `packages: ["apps/*", "packages/*"]`. Campos de configuración sin CLI equivalente se escriben manualmente; nunca dependencias.
   - **Aceptación / Test:** `pnpm --version` coincide con `packageManager`; `pnpm install` sin errores.
 
-- [ ] **[F0-05]** Crear Cargo Workspace raíz y los 8 crates base con `cargo new`
+- [x] **[F0-05]** Crear Cargo Workspace raíz y los 8 crates base con `cargo new`
   - **Ámbito / Skill:** `Rust`
   - **Paquete / Archivos:** `Cargo.toml` (raíz), `crates/radio-{core,db,dsp,audio,scheduler,api}` (lib), `crates/radio-ingest` (bin), `crates/radio-cli` (bin)
   - **Comando CLI (si aplica):** `cargo new --vcs none --lib crates/radio-core` · `cargo new --vcs none --lib crates/radio-db` · `cargo new --vcs none --lib crates/radio-dsp` · `cargo new --vcs none --lib crates/radio-audio` · `cargo new --vcs none --lib crates/radio-scheduler` · `cargo new --vcs none --bin crates/radio-ingest` · `cargo new --vcs none --lib crates/radio-api` · `cargo new --vcs none --bin crates/radio-cli`; crear `Cargo.toml` raíz con `[workspace]` `resolver = "3"` y `members = ["crates/*"]` (glob; `src-tauri` se añade en F0-07)
@@ -44,7 +44,7 @@
   - **Detalle:** `radio-ingest` expone además `src/lib.rs` para reutilizar su lógica en tests; `radio-cli` depende internamente de los demás crates.
   - **Aceptación / Test:** `cargo metadata --no-deps --format-version 1` lista los 8 paquetes; `cargo check --workspace` compila sin warnings.
 
-- [ ] **[F0-06]** Configurar `Cargo.toml` del workspace: perfiles, lints y `rust-toolchain.toml`
+- [x] **[F0-06]** Configurar `Cargo.toml` del workspace: perfiles, lints y `rust-toolchain.toml`
   - **Ámbito / Skill:** `Rust`
   - **Paquete / Archivos:** `Cargo.toml` (raíz), `rust-toolchain.toml`
   - **Comando CLI (si aplica):** `N/A` (campos de configuración sin CLI equivalente)
@@ -52,7 +52,7 @@
   - **Detalle:** `[workspace.package]` con `version`, `edition = "2024"`, `license = "MIT"` (coherente con GPLv3 del sidecar FFmpeg solo como binario separado; revisar en F0-27); `[workspace.lints.clippy]` con reglas base; `[profile.release]` `lto = "thin"`, `codegen-units = 1`, `strip = "debuginfo"`; `rust-toolchain.toml` fijando canal `stable` + componentes `rustfmt`, `clippy`.
   - **Aceptación / Test:** `cargo fmt --all --check` y `cargo clippy --workspace --all-targets -- -D warnings` pasan en el esqueleto vacío.
 
-- [ ] **[F0-07]** Inicializar Tauri v2 en la raíz (`src-tauri`) con el CLI oficial
+- [x] **[F0-07]** Inicializar Tauri v2 en la raíz (`src-tauri`) con el CLI oficial
   - **Ámbito / Skill:** `Rust`
   - **Paquete / Archivos:** `src-tauri/` (generado), `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`
   - **Comando CLI (si aplica):** `pnpm add -D -w @tauri-apps/cli` → `pnpm tauri init --help` para confirmar flags → `pnpm tauri init --ci --app-name r7r-radio --window-title "R7R Radio" --frontend-dist ../apps/desktop/dist --dev-url http://localhost:1420 --before-dev-command "pnpm --filter desktop dev" --before-build-command "pnpm --filter desktop build"`
@@ -60,7 +60,7 @@
   - **Detalle:** Añadir `"src-tauri"` a `members` del `Cargo.toml` raíz; fijar el nombre del crate en `src-tauri/Cargo.toml` a `radio-desktop` (campo sin CLI). No tocar dependencias a mano.
   - **Aceptación / Test:** `cargo check -p radio-desktop` compila; `src-tauri/tauri.conf.json` contiene `frontendDist`, `devUrl` y `beforeBuildCommand` correctos.
 
-- [ ] **[F0-08]** Scaffold del frontend con Vite + Preact TS en `apps/desktop`
+- [x] **[F0-08]** Scaffold del frontend con Vite + Preact TS en `apps/desktop`
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `apps/desktop/` (index.html, `src/main.tsx`, `src/App.tsx`, `vite.config.ts`, `tsconfig.json`, `package.json`)
   - **Comando CLI (si aplica):** `pnpm create vite@latest apps/desktop --template preact-ts` → `pnpm install`
@@ -68,7 +68,7 @@
   - **Detalle:** En `vite.config.ts` fijar `server.port = 1420`, `strictPort: true`, `clearScreen: false`. Eliminar cualquier archivo `.js`/`.cjs` generado (solo `.ts`/`.tsx`). No usar `ub-mode` en CSS.
   - **Aceptación / Test:** `pnpm --filter desktop build` genera `dist/`; `pnpm --filter desktop dev` sirve en `http://localhost:1420`; `git ls-files "*.js" "*.cjs" "*.mjs"` vacío.
 
-- [ ] **[F0-09]** Instalar Tailwind CSS v4 (`@tailwindcss/vite`) y registrar el plugin en Vite
+- [x] **[F0-09]** Instalar Tailwind CSS v4 (`@tailwindcss/vite`) y registrar el plugin en Vite
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `apps/desktop/vite.config.ts`, `apps/desktop/package.json`
   - **Comando CLI (si aplica):** `pnpm --filter desktop add -D tailwindcss @tailwindcss/vite`
@@ -92,7 +92,7 @@
   - **Detalle:** Importar `../../../styles.css` desde `main.tsx`; ampliar `server.fs.allow` en `vite.config.ts` para permisar la raíz del monorepo; añadir un `<div class="hidden dark:block">` de prueba temporal.
   - **Aceptación / Test:** `pnpm --filter desktop build` genera CSS con la utilidad de prueba y el `.dark` resuelto; dev server sirve sin errores de fs.
 
-- [ ] **[F0-12]** Configurar TypeScript 100 % estricto (base compartida) y script `typecheck`
+- [x] **[F0-12]** Configurar TypeScript 100 % estricto (base compartida) y script `typecheck`
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `tsconfig.base.json`, `apps/desktop/tsconfig.json`, `package.json` (raíz)
   - **Comando CLI (si aplica):** `pnpm add -D -w typescript` (tsconfig se escribe manualmente: son campos sin CLI)
@@ -100,7 +100,7 @@
   - **Detalle:** `tsconfig.base.json` con `strict: true`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `moduleResolution: "bundler"`, `jsx: "react-jsx"`, `jsxImportSource: "preact"`, `noEmit: true`. Cada paquete extiende la base. Prohibido `.js`.
   - **Aceptación / Test:** `pnpm --filter desktop typecheck` (script `tsc --noEmit`) pasa; inyectar `const x: any` produce error de lint/ts.
 
-- [ ] **[F0-13]** Configurar lint de TypeScript con `oxlint`
+- [x] **[F0-13]** Configurar lint de TypeScript con `oxlint`
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `package.json` (raíz), `.oxlintrc.json`
   - **Comando CLI (si aplica):** `pnpm add -D -w oxlint` → verificar flags con `pnpm oxlint --help`
@@ -108,7 +108,7 @@
   - **Detalle:** Reglas: denegar `no-explicit-any`, `no-console` (permitido `error`/`warn`), `eqeqeq`, `import/no-duplicates` si soportada; script raíz `lint:ts` sobre `apps packages scripts`.
   - **Aceptación / Test:** `pnpm lint:ts` pasa en el scaffold y falla ante un `any` introducido a propósito.
 
-- [ ] **[F0-14]** Configurar Vitest + jsdom + Testing Library para el frontend
+- [x] **[F0-14]** Configurar Vitest + jsdom + Testing Library para el frontend
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `apps/desktop/vitest.config.ts`, `apps/desktop/src/setupTests.ts`, `apps/desktop/src/App.test.tsx`
   - **Comando CLI (si aplica):** `pnpm --filter desktop add -D vitest jsdom @testing-library/preact`
@@ -116,7 +116,7 @@
   - **Detalle:** `environment: "jsdom"`, `setupFiles`, `globals: false`; script `test` con `vitest run`. Test smoke que monta `App`.
   - **Aceptación / Test:** `pnpm --filter desktop test` pasa en verde y falla si el test se rompe.
 
-- [ ] **[F0-15]** Definir scripts raíz de `package.json` (dev, build, typecheck, lint, test, tauri)
+- [x] **[F0-15]** Definir scripts raíz de `package.json` (dev, build, typecheck, lint, test, tauri)
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `package.json` (raíz)
   - **Comando CLI (si aplica):** `N/A` (campos sin CLI equivalente)
