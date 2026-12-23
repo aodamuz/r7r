@@ -102,6 +102,15 @@ Los archivos históricos `docs/todos/*`, `docs/plan/*`, `docs/adr/*` y `docs/don
 8. **Offline total:** ningún recurso remoto en runtime (fuentes, CSS, JS); FFmpeg y sidecars empaquetados.
 9. **CI remoto:** no ejecutar compilaciones pesadas ni la suite formal en la PC local del usuario; delegar en GitHub Actions y descargar artefactos/logs con `gh`.
 10. **Licencias y versiones:** nunca fijar versiones a mano; Actions fijadas por SHA verificado (F0-16); no subir el SDK propietario ASIO al repositorio público (feature `asio` opt-in solo Windows).
+11. **Internacionalización obligatoria (`__()`):** **todo** texto que aparezca en pantalla (etiquetas, botones, encabezados, `placeholder`, `title`/tooltips, `aria-label`, `alt` significativo, notificaciones, toasts, mensajes de estado/error, opciones de menú, diálogos y confirmaciones) debe pasar por `__()` de `@app/localization`; prohibidos los literales visibles en JSX/TS. Las claves de `__()` son el texto fuente en inglés y se traducen en `packages/locales/<bcp47>.json` (p. ej. `es.json`); los placeholders `:name`/`:Name`/`:NAME` deben conservarse en cada traducción. Ejemplo:
+    ```ts
+    showNotice(
+      next
+        ? __('Duck enabled (:db dB).', { db: audioSettings.duckLevelDb })
+        : __('Duck disabled; full volume restored.'),
+    );
+    ```
+    La app inicializa el locale con `initLocale()` antes de renderizar (`src/main.tsx` → `src/studio/i18n.ts`, con `@app/localization` y `@app/locales`); la integración de esos paquetes está planificada en F12-16.
 
 ## Prerrequisitos externos e incidencias conocidas
 
