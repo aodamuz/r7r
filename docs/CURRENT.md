@@ -124,7 +124,7 @@
   - **Detalle:** Scripts: `dev` (`pnpm --filter desktop dev`), `build`, `typecheck` (`pnpm -r --if-present typecheck`), `lint:ts`, `test:ts` (`pnpm -r --if-present test`), `tauri`. Todos los comandos usados por CI deben existir aquí.
   - **Aceptación / Test:** Ejecutar cada script localmente sin errores; CI los invocará tal cual.
 
-- [ ] **[F0-16]** Verificar y fijar por SHA la última versión de `tauri-apps/tauri-action` y Actions auxiliares
+- [x] **[F0-16]** Verificar y fijar por SHA la última versión de `tauri-apps/tauri-action` y Actions auxiliares
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `docs/versions.md`
   - **Comando CLI (si aplica):** `gh api repos/tauri-apps/tauri-action/releases/latest --jq '.tag_name'` · `gh api repos/tauri-apps/tauri-action/git/ref/tags/<tag> --jq '.object.sha'` · repetir para `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `pnpm/action-setup`, `dtolnay/rust-toolchain`, `Swatinem/rust-cache`, `taiki-e/install-action`
