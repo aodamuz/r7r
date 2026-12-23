@@ -27,11 +27,15 @@ no cubre (Opus).
 - El callback de audio en tiempo real nunca depende de FFmpeg: trabaja sobre PCM/chunks
   ya ingeridos.
 - symphonia no soporta Opus: queda documentado y cubierto por el fallback en F6-07.
-- El binario FFmpeg se compila en CI (job `build-ffmpeg`, runner Ubuntu con
+- El binario FFmpeg se compila en CI (job `build-ffmpeg`, runner `ubuntu-24.04` con
   mingw-w64) a partir de fuentes fijadas por URL + SHA-256 en
   `scripts/ci/ffmpeg.lock.json`: FFmpeg 9.1 (LGPLv2.1+, sin `--enable-gpl`), LAME
-  3.100, libogg 1.3.6, libvorbis 1.3.7 y Opus 1.6. El build es solo audio (sin vídeo
-  ni x264/x265/aom/vpx), con protocolos HTTP/HTTPS vía SChannel y filtros
-  `loudnorm`/`aresample`; se publica como artefacto y se verifica en Windows con
-  transcodificaciones reales MP3, Opus, Vorbis, AAC y FLAC. El binario resultante pesa ~6,8 MB frente a los ~105 MB del build GyanD essentials (~94 % menos).
+  3.100, libogg 1.3.6, libvorbis 1.3.7 y Opus 1.6. El build es audio-first y offline
+  (`--disable-everything --disable-network`, protocolos solo `file`/`pipe`, sin códecs
+  de vídeo ni x264/x265/aom/vpx): audio, imágenes para portadas (`mjpeg`/`png`/`webp`/`bmp`
+  decode; `mjpeg`/`png` encode), metadatos `ffmetadata`, `ffprobe`, `swscale` y
+  filtros `aresample`/`loudnorm`/`dynaudnorm`/`showwavespic`/`showspectrumpic`/`scale`.
+  Se publica como artefacto y se verifica en Windows con transcodificaciones reales
+  MP3, Opus, Vorbis, AAC y FLAC y render de waveform. El binario resultante pesa
+  ~9,14 MB frente a los ~105 MB del build GyanD essentials (~91 % menos).
 - La validación temprana de symphonia se hace en F0-25 (`radio-dsp`).
