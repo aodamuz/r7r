@@ -3,7 +3,7 @@
 > **Ubicación en el plan:** `00-cimientos.md` (1 de 17) · **Estado:** EN CURSO · **Tareas:** 28 (F0-01 – F0-28).
 > Al completar todas sus tareas: mover este archivo a `docs/done/00-cimientos.md` y promover el siguiente `docs/todos/NN-*.md` (menor prefijo) a `docs/CURRENT.md`.
 
-- [ ] **[F0-01]** Inicializar repositorio Git público y remoto `origin`
+- [x] **[F0-01]** Inicializar repositorio Git público y remoto `origin`
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.gitignore` (raíz), `README.md`
   - **Ignorar:** Agregar `.agents/skills/` y `.claude/skills/` a .gitignore
