@@ -226,7 +226,7 @@ const FFMPEG_MUXERS = [
 ]
 
 function pcmDemuxers(): string[] {
-  return ['s16le', 's24le', 's32le', 'f32le', 'f64le']
+  return ['pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le', 'pcm_f64le']
 }
 
 export function parseArgs(argv: string[]): BuildOptions {
