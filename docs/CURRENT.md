@@ -156,7 +156,7 @@
   - **Detalle:** `.config/nextest.toml` con perfil `ci`: `fail-fast = false`, `slow-timeout = { period = "60s", terminate-after = 3 }`, sección `[profile.ci.junit] path = "target/nextest/ci/junit.xml"`. Este job es gate obligatorio del build.
   - **Aceptación / Test:** El run produce `junit.xml`; un test fallido en `radio-core` impide ejecutar `build-and-package`.
 
-- [ ] **[F0-20]** Implementar script TS `scripts/ci/fetch-ffmpeg.ts` para descargar/verificar/renombrar FFmpeg essentials
+- [x] **[F0-20]** Implementar script TS `scripts/ci/fetch-ffmpeg.ts` para descargar/verificar/renombrar FFmpeg essentials
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `scripts/ci/fetch-ffmpeg.ts`, `scripts/ci/ffmpeg.lock.json`, `scripts/ci/fetch-ffmpeg.test.ts`
   - **Comando CLI (si aplica):** `pnpm add -D -w tsx` → ejecución `pnpm exec tsx scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc`
@@ -172,7 +172,7 @@
   - **Detalle:** `tauri.conf.json` con `bundle.externalBin: ["binaries/radio-ingest", "binaries/ffmpeg"]`. Subida de artefactos (instalador NSIS/MSI + exe) con `actions/upload-artifact` en cada push/PR; *draft release* solo en tags (`permissions: contents: write` acotado al job). Build sin firma en dev.
   - **Aceptación / Test:** Run verde en `main`; el artefacto descargado contiene instalador + binarios sidecar con sufijo target triple.
 
-- [ ] **[F0-22]** Implementar script TS `scripts/ci/failure-report.ts` (diagnóstico automático de fallos para IA)
+- [x] **[F0-22]** Implementar script TS `scripts/ci/failure-report.ts` (diagnóstico automático de fallos para IA)
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `scripts/ci/failure-report.ts`, `scripts/ci/failure-report.test.ts`
   - **Comando CLI (si aplica):** `pnpm exec tsx scripts/ci/failure-report.ts --job <job> --logs-dir ci-logs --junit <ruta> --commands "<comandos>"`
