@@ -180,7 +180,7 @@
   - **Detalle:** Genera `ci-logs/<job>/`: salida cruda (`rust-tests.log`, etc.), `metadata.json` (commit SHA, OS, rama, comandos exactos, fecha) y `failure-diagnosis.md` listo para pegar a un agente de IA (test fallido, archivo:línea, fragmento de pánico/backtrace, comando de reproducción). Escribe resumen legible en `$GITHUB_STEP_SUMMARY`. Parsear JUnit XML y salida de nextest sin dependencias pesadas.
   - **Aceptación / Test:** Tests unitarios con JUnit y log de ejemplo generan `failure-diagnosis.md` con nombre del test y comando de reproducción.
 
-- [ ] **[F0-23]** Integrar captura automática `if: failure()` y subida de `ci-logs/` en los tres jobs
+- [x] **[F0-23]** Integrar captura automática `if: failure()` y subida de `ci-logs/` en los tres jobs
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.github/workflows/ci-build.yml`
   - **Comando CLI (si aplica):** Pasos con `if: failure()`: `actions/upload-artifact@<SHA>` (`name: ci-logs-${{ github.job }}`, `path: ci-logs/`, `retention-days: 14`)

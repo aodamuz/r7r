@@ -50,15 +50,55 @@ jobs:
           touch src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe
           touch src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
       - name: rustfmt
-        run: cargo fmt --all --check --manifest-path src-tauri/Cargo.toml
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs/lint-and-typecheck
+          cargo fmt --all --check --manifest-path src-tauri/Cargo.toml 2>&1 | tee ci-logs/lint-and-typecheck/rustfmt.log
       - name: clippy
-        run: cargo clippy --workspace --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs/lint-and-typecheck
+          cargo clippy --workspace --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings 2>&1 | tee ci-logs/lint-and-typecheck/clippy.log
       - name: Typecheck
-        run: pnpm typecheck
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs/lint-and-typecheck
+          pnpm typecheck 2>&1 | tee ci-logs/lint-and-typecheck/typecheck.log
       - name: Lint TypeScript
-        run: pnpm lint:ts
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs/lint-and-typecheck
+          pnpm lint:ts 2>&1 | tee ci-logs/lint-and-typecheck/lint-ts.log
       - name: Build frontend
-        run: pnpm build
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs/lint-and-typecheck
+          pnpm build 2>&1 | tee ci-logs/lint-and-typecheck/build.log
+      - name: Generate failure report
+        if: failure()
+        shell: bash
+        run: |
+          node scripts/ci/failure-report.ts \
+            --job lint-and-typecheck \
+            --logs-dir ci-logs \
+            --commands "cargo fmt --all --check --manifest-path src-tauri/Cargo.toml" \
+            --commands "cargo clippy --workspace --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings" \
+            --commands "pnpm typecheck" \
+            --commands "pnpm lint:ts" \
+            --commands "pnpm build"
+      - name: Upload CI logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs-${{ github.job }}
+          path: ci-logs/
+          retention-days: 14
+          if-no-files-found: warn
 
   rust-tests:
     name: Rust tests
@@ -68,6 +108,9 @@ jobs:
       RUST_BACKTRACE: full
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
@@ -84,7 +127,11 @@ jobs:
           touch src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe
           touch src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
       - name: Run tests
-        run: cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs/rust-tests
+          cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast 2>&1 | tee ci-logs/rust-tests/nextest.log
       - name: Verify JUnit report
         shell: pwsh
         run: |
@@ -93,6 +140,23 @@ jobs:
             exit 1
           }
           Get-Item "src-tauri/target/nextest/ci/junit.xml" | Select-Object FullName, Length
+      - name: Generate failure report
+        if: failure()
+        shell: bash
+        run: |
+          node scripts/ci/failure-report.ts \
+            --job rust-tests \
+            --logs-dir ci-logs \
+            --junit src-tauri/target/nextest/ci/junit.xml \
+            --commands "cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast"
+      - name: Upload CI logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs-${{ github.job }}
+          path: ci-logs/
+          retention-days: 14
+          if-no-files-found: warn
 
   build-ffmpeg:
     name: Build FFmpeg audio-only (Windows)
@@ -149,12 +213,18 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
       - name: Build radio-ingest sidecar
-        run: cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs/build-and-package
+          cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml 2>&1 | tee ci-logs/build-and-package/build-radio-ingest.log
       - name: Stage radio-ingest sidecar
         shell: bash
         run: |
+          set -o pipefail
+          mkdir -p ci-logs/build-and-package
           mkdir -p src-tauri/binaries
-          cp src-tauri/target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe 2>&1 | tee ci-logs/build-and-package/stage-radio-ingest.log
       - name: Download FFmpeg sidecar
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -163,91 +233,93 @@ jobs:
       - name: Verify FFmpeg audio-only sidecar
         shell: pwsh
         run: |
-          $ff = "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe"
-          if (-not (Test-Path $ff)) {
-            Write-Error "FFmpeg sidecar not found at $ff"
+          $log = "ci-logs/build-and-package/verify-ffmpeg.log"
+          New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
+          try {
+            & {
+              $ff = "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe"
+              if (-not (Test-Path $ff)) {
+                throw "FFmpeg sidecar not found at $ff"
+              }
+              $version = & $ff -hide_banner -version 2>&1 | Out-String
+              if ($LASTEXITCODE -ne 0) {
+                throw "ffmpeg -version failed: $version"
+              }
+              Write-Output $version
+              $encoders = & $ff -hide_banner -encoders 2>&1 | Out-String
+              foreach ($name in @("libmp3lame", "libopus", "libvorbis", "aac", "flac", "alac", "mjpeg", "png")) {
+                if ($encoders -notmatch "(?m)^\s*\S+\s+$name\s") {
+                  throw "FFmpeg missing encoder: $name"
+                }
+              }
+              $decoders = & $ff -hide_banner -decoders 2>&1 | Out-String
+              foreach ($name in @("mp3", "aac", "flac", "vorbis", "opus", "mjpeg", "png", "webp", "bmp")) {
+                if ($decoders -notmatch "(?m)^\s*\S+\s+$name\s") {
+                  throw "FFmpeg missing decoder: $name"
+                }
+              }
+              $filters = & $ff -hide_banner -filters 2>&1 | Out-String
+              foreach ($name in @("aresample", "loudnorm", "dynaudnorm", "showwavespic", "showspectrumpic", "scale")) {
+                if ($filters -notmatch "(?m)^\s*\S*\s+$name\s") {
+                  throw "FFmpeg missing filter: $name"
+                }
+              }
+              $protocols = & $ff -hide_banner -protocols 2>&1 | Out-String
+              foreach ($proto in @("file", "pipe")) {
+                if ($protocols -notmatch "(?m)^\s*$proto\s*$") {
+                  throw "FFmpeg missing protocol: $proto"
+                }
+              }
+              $tmp = "ci-artifacts/ffmpeg-smoke"
+              New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+              $wav = Join-Path $tmp "input.wav"
+              $dataSize = 48000 * 2 * 2
+              $stream = [IO.File]::Create($wav)
+              $writer = New-Object IO.BinaryWriter($stream)
+              $writer.Write([Text.Encoding]::ASCII.GetBytes("RIFF"))
+              $writer.Write([int](36 + $dataSize))
+              $writer.Write([Text.Encoding]::ASCII.GetBytes("WAVE"))
+              $writer.Write([Text.Encoding]::ASCII.GetBytes("fmt "))
+              $writer.Write([int]16)
+              $writer.Write([int16]1)
+              $writer.Write([int16]2)
+              $writer.Write([int]48000)
+              $writer.Write([int](48000 * 2 * 2))
+              $writer.Write([int16]4)
+              $writer.Write([int16]16)
+              $writer.Write([Text.Encoding]::ASCII.GetBytes("data"))
+              $writer.Write([int]$dataSize)
+              $writer.Write((New-Object byte[] $dataSize))
+              $writer.Close()
+              function Test-Transcode([string]$destName, [string[]]$encodeArgs) {
+                $dest = Join-Path $tmp $destName
+                & $ff -hide_banner -loglevel error -y -i $wav @encodeArgs $dest
+                if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest) -or (Get-Item $dest).Length -eq 0) {
+                  throw "FFmpeg transcode failed: $destName"
+                }
+                & $ff -hide_banner -loglevel error -i $dest -f null -
+                if ($LASTEXITCODE -ne 0) {
+                  throw "FFmpeg decode failed: $destName"
+                }
+              }
+              Test-Transcode "out.mp3" @("-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3")
+              Test-Transcode "out.opus" @("-c:a", "libopus", "-b:a", "96k", "-f", "ogg")
+              Test-Transcode "out.ogg" @("-c:a", "libvorbis", "-q:a", "4", "-f", "ogg")
+              Test-Transcode "out.m4a" @("-c:a", "aac", "-b:a", "128k", "-f", "ipod")
+              Test-Transcode "out.flac" @("-c:a", "flac", "-f", "flac")
+              $png = Join-Path $tmp "wave.png"
+              & $ff -hide_banner -loglevel error -y -i $wav -filter_complex "showwavespic=s=320x120" -frames:v 1 $png
+              if ($LASTEXITCODE -ne 0 -or -not (Test-Path $png) -or (Get-Item $png).Length -eq 0) {
+                throw "FFmpeg waveform render failed"
+              }
+              Get-ChildItem $tmp | Sort-Object Name | Format-Table Name, Length | Out-String
+            } *>&1 | Tee-Object -FilePath $log
+          } catch {
+            $message = "ERROR: $($_.Exception.Message)"
+            Write-Output $message
+            Add-Content -Path $log -Value $message
             exit 1
           }
-          $version = & $ff -hide_banner -version 2>&1 | Out-String
-          if ($LASTEXITCODE -ne 0) {
-            Write-Error "ffmpeg -version failed: $version"
-            exit 1
-          }
-          Write-Host $version
-          $encoders = & $ff -hide_banner -encoders 2>&1 | Out-String
-          foreach ($name in @("libmp3lame", "libopus", "libvorbis", "aac", "flac", "alac", "mjpeg", "png")) {
-            if ($encoders -notmatch "(?m)^\s*\S+\s+$name\s") {
-              Write-Error "FFmpeg missing encoder: $name"
-              exit 1
-            }
-          }
-          $decoders = & $ff -hide_banner -decoders 2>&1 | Out-String
-          foreach ($name in @("mp3", "aac", "flac", "vorbis", "opus", "mjpeg", "png", "webp", "bmp")) {
-            if ($decoders -notmatch "(?m)^\s*\S+\s+$name\s") {
-              Write-Error "FFmpeg missing decoder: $name"
-              exit 1
-            }
-          }
-          $filters = & $ff -hide_banner -filters 2>&1 | Out-String
-          foreach ($name in @("aresample", "loudnorm", "dynaudnorm", "showwavespic", "showspectrumpic", "scale")) {
-            if ($filters -notmatch "(?m)^\s*\S*\s+$name\s") {
-              Write-Error "FFmpeg missing filter: $name"
-              exit 1
-            }
-          }
-          $protocols = & $ff -hide_banner -protocols 2>&1 | Out-String
-          foreach ($proto in @("file", "pipe")) {
-            if ($protocols -notmatch "(?m)^\s*$proto\s*$") {
-              Write-Error "FFmpeg missing protocol: $proto"
-              exit 1
-            }
-          }
-          $tmp = "ci-artifacts/ffmpeg-smoke"
-          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-          $wav = Join-Path $tmp "input.wav"
-          $dataSize = 48000 * 2 * 2
-          $stream = [IO.File]::Create($wav)
-          $writer = New-Object IO.BinaryWriter($stream)
-          $writer.Write([Text.Encoding]::ASCII.GetBytes("RIFF"))
-          $writer.Write([int](36 + $dataSize))
-          $writer.Write([Text.Encoding]::ASCII.GetBytes("WAVE"))
-          $writer.Write([Text.Encoding]::ASCII.GetBytes("fmt "))
-          $writer.Write([int]16)
-          $writer.Write([int16]1)
-          $writer.Write([int16]2)
-          $writer.Write([int]48000)
-          $writer.Write([int](48000 * 2 * 2))
-          $writer.Write([int16]4)
-          $writer.Write([int16]16)
-          $writer.Write([Text.Encoding]::ASCII.GetBytes("data"))
-          $writer.Write([int]$dataSize)
-          $writer.Write((New-Object byte[] $dataSize))
-          $writer.Close()
-          function Test-Transcode([string]$destName, [string[]]$encodeArgs) {
-            $dest = Join-Path $tmp $destName
-            & $ff -hide_banner -loglevel error -y -i $wav @encodeArgs $dest
-            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest) -or (Get-Item $dest).Length -eq 0) {
-              Write-Error "FFmpeg transcode failed: $destName"
-              exit 1
-            }
-            & $ff -hide_banner -loglevel error -i $dest -f null -
-            if ($LASTEXITCODE -ne 0) {
-              Write-Error "FFmpeg decode failed: $destName"
-              exit 1
-            }
-          }
-          Test-Transcode "out.mp3" @("-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3")
-          Test-Transcode "out.opus" @("-c:a", "libopus", "-b:a", "96k", "-f", "ogg")
-          Test-Transcode "out.ogg" @("-c:a", "libvorbis", "-q:a", "4", "-f", "ogg")
-          Test-Transcode "out.m4a" @("-c:a", "aac", "-b:a", "128k", "-f", "ipod")
-          Test-Transcode "out.flac" @("-c:a", "flac", "-f", "flac")
-          $png = Join-Path $tmp "wave.png"
-          & $ff -hide_banner -loglevel error -y -i $wav -filter_complex "showwavespic=s=320x120" -frames:v 1 $png
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $png) -or (Get-Item $png).Length -eq 0) {
-            Write-Error "FFmpeg waveform render failed"
-            exit 1
-          }
-          Get-ChildItem $tmp | Sort-Object Name | Format-Table Name, Length
       - name: Build and bundle desktop app
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
@@ -260,28 +332,50 @@ jobs:
       - name: Stage release files
         shell: pwsh
         run: |
-          $out = "ci-artifacts/windows-x64"
-          $release = "src-tauri/target/x86_64-pc-windows-msvc/release"
-          $binaries = "src-tauri/binaries"
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item "$release/radio-desktop.exe" "$out/"
-          Copy-Item "$binaries/radio-ingest-x86_64-pc-windows-msvc.exe" "$out/"
-          Copy-Item "$binaries/ffmpeg-x86_64-pc-windows-msvc.exe" "$out/"
-          Copy-Item "$release/bundle/nsis/*.exe" "$out/"
-          Copy-Item "$release/bundle/msi/*.msi" "$out/"
-          Get-ChildItem -Path $out -File | Sort-Object Name | Format-Table Name, Length
+          $log = "ci-logs/build-and-package/stage-release.log"
+          New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
+          try {
+            & {
+              $out = "ci-artifacts/windows-x64"
+              $release = "src-tauri/target/x86_64-pc-windows-msvc/release"
+              $binaries = "src-tauri/binaries"
+              New-Item -ItemType Directory -Force -Path $out | Out-Null
+              Copy-Item "$release/radio-desktop.exe" "$out/"
+              Copy-Item "$binaries/radio-ingest-x86_64-pc-windows-msvc.exe" "$out/"
+              Copy-Item "$binaries/ffmpeg-x86_64-pc-windows-msvc.exe" "$out/"
+              Copy-Item "$release/bundle/nsis/*.exe" "$out/"
+              Copy-Item "$release/bundle/msi/*.msi" "$out/"
+              Get-ChildItem -Path $out -File | Sort-Object Name | Format-Table Name, Length | Out-String
+            } *>&1 | Tee-Object -FilePath $log
+          } catch {
+            $message = "ERROR: $($_.Exception.Message)"
+            Write-Output $message
+            Add-Content -Path $log -Value $message
+            exit 1
+          }
       - name: Verify release files
         shell: pwsh
         run: |
-          $out = "ci-artifacts/windows-x64"
-          $files = @(Get-ChildItem -Path $out -File)
-          $setup = @($files | Where-Object { $_.Name -like "*-setup.exe" })
-          $msi = @($files | Where-Object { $_.Extension -eq ".msi" })
-          $desktop = @($files | Where-Object { $_.Name -eq "radio-desktop.exe" })
-          $ingest = @($files | Where-Object { $_.Name -like "radio-ingest-*.exe" })
-          $ffmpeg = @($files | Where-Object { $_.Name -like "ffmpeg-*.exe" })
-          if ($files.Count -ne 5 -or $setup.Count -ne 1 -or $msi.Count -ne 1 -or $desktop.Count -ne 1 -or $ingest.Count -ne 1 -or $ffmpeg.Count -ne 1) {
-            Write-Error "Expected exactly 5 files (radio-desktop, radio-ingest sidecar, ffmpeg sidecar, NSIS installer, MSI) in $out, found $($files.Count) files"
+          $log = "ci-logs/build-and-package/verify-release.log"
+          New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
+          try {
+            & {
+              $out = "ci-artifacts/windows-x64"
+              $files = @(Get-ChildItem -Path $out -File)
+              $setup = @($files | Where-Object { $_.Name -like "*-setup.exe" })
+              $msi = @($files | Where-Object { $_.Extension -eq ".msi" })
+              $desktop = @($files | Where-Object { $_.Name -eq "radio-desktop.exe" })
+              $ingest = @($files | Where-Object { $_.Name -like "radio-ingest-*.exe" })
+              $ffmpeg = @($files | Where-Object { $_.Name -like "ffmpeg-*.exe" })
+              if ($files.Count -ne 5 -or $setup.Count -ne 1 -or $msi.Count -ne 1 -or $desktop.Count -ne 1 -or $ingest.Count -ne 1 -or $ffmpeg.Count -ne 1) {
+                throw "Expected exactly 5 files (radio-desktop, radio-ingest sidecar, ffmpeg sidecar, NSIS installer, MSI) in $out, found $($files.Count) files"
+              }
+              Get-ChildItem -Path $out -File | Sort-Object Name | Format-Table Name, Length | Out-String
+            } *>&1 | Tee-Object -FilePath $log
+          } catch {
+            $message = "ERROR: $($_.Exception.Message)"
+            Write-Output $message
+            Add-Content -Path $log -Value $message
             exit 1
           }
       - name: Upload build artifacts
@@ -290,6 +384,27 @@ jobs:
           name: windows-x64
           if-no-files-found: error
           path: ci-artifacts/windows-x64/
+      - name: Generate failure report
+        if: failure()
+        shell: bash
+        run: |
+          node scripts/ci/failure-report.ts \
+            --job build-and-package \
+            --logs-dir ci-logs \
+            --commands "cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml" \
+            --commands "cp src-tauri/target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe" \
+            --commands "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe -hide_banner -version" \
+            --commands "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe -hide_banner -encoders" \
+            --commands "pnpm tauri build --target x86_64-pc-windows-msvc (via tauri-apps/tauri-action)" \
+            --commands "Get-ChildItem ci-artifacts/windows-x64 -File (stage and verify 5 release files)"
+      - name: Upload CI logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs-${{ github.job }}
+          path: ci-logs/
+          retention-days: 14
+          if-no-files-found: warn
 
   build-linux:
     name: Build Linux (${{ matrix.target }})
