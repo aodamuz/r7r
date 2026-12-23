@@ -535,10 +535,18 @@ export async function buildFfmpeg(options: BuildOptions): Promise<BuiltFfmpeg> {
   if (ffmpegSource === undefined) {
     throw new Error('Missing extracted source for ffmpeg')
   }
-  run('bash', ['configure', ...ffmpegConfigureArgs(prefix, hostTriple)], {
-    cwd: ffmpegSource,
-    env,
-  })
+  try {
+    run('bash', ['configure', ...ffmpegConfigureArgs(prefix, hostTriple)], {
+      cwd: ffmpegSource,
+      env,
+    })
+  } catch (error) {
+    const configLog = join(ffmpegSource, 'ffbuild', 'config.log')
+    if (existsSync(configLog)) {
+      process.stderr.write(`${readFileSync(configLog, 'utf8').slice(-12000)}\n`)
+    }
+    throw error
+  }
   run('make', [`-j${jobs}`], { cwd: ffmpegSource, env })
   run('make', ['install'], { cwd: ffmpegSource, env })
 
