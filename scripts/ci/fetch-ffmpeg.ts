@@ -157,6 +157,7 @@ export function ffmpegConfigureArgs(prefix: string, hostTriple: string): string[
     `--enable-muxer=${FFMPEG_ENABLE_MUXERS}`,
     `--enable-bsf=${FFMPEG_ENABLE_BSFS}`,
     `--enable-filter=${FFMPEG_ENABLE_FILTERS}`,
+    '--extra-libs=-liconv',
     `--extra-cflags=-I${prefix}/include -static -static-libgcc -static-libstdc++`,
     `--extra-ldflags=-L${prefix}/lib -static -static-libgcc -static-libstdc++`,
   ]

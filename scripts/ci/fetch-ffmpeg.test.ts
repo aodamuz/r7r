@@ -81,6 +81,7 @@ describe('fetch-ffmpeg / build-ffmpeg', () => {
       '--enable-muxer=mp3,adts,flac,ogg,opus,matroska,mp4,ipod,wav,aiff,caf,ffmetadata,image2,mjpeg,null',
       '--enable-bsf=aac_adtstoasc',
       '--enable-filter=aresample,aformat,anull,atrim,afade,volume,loudnorm,dynaudnorm,pan,channelmap,channelsplit,amerge,showwavespic,showspectrumpic,scale,format,null',
+      '--extra-libs=-liconv',
     ]) {
       expect(args).toContain(required)
     }
