@@ -1,0 +1,74 @@
+name: CI Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      enable_unix:
+        description: "Enable placeholder Linux/macOS build jobs"
+        type: boolean
+        default: false
+      simulate_failure:
+        description: "Force a failure to validate automatic failure diagnosis"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-typecheck:
+    name: Lint and typecheck
+    runs-on: windows-latest
+    steps:
+      - name: Skeleton placeholder
+        run: echo "lint-and-typecheck placeholder (implemented in F0-18)"
+
+  rust-tests:
+    name: Rust tests
+    needs: [lint-and-typecheck]
+    runs-on: windows-latest
+    steps:
+      - name: Skeleton placeholder
+        run: echo "rust-tests placeholder (implemented in F0-19)"
+
+  build-and-package:
+    name: Build and package (Windows)
+    needs: [lint-and-typecheck, rust-tests]
+    runs-on: windows-latest
+    steps:
+      - name: Skeleton placeholder
+        run: echo "build-and-package placeholder (implemented in F0-21)"
+
+  build-linux:
+    name: Build Linux (${{ matrix.target }})
+    if: inputs.enable_unix == true
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-linux-gnu
+          - aarch64-unknown-linux-gnu
+    steps:
+      - name: Placeholder (implemented in F16-11)
+        run: echo "build-linux ${{ matrix.target }} placeholder"
+
+  build-macos:
+    name: Build macOS (${{ matrix.target }})
+    if: inputs.enable_unix == true
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-apple-darwin
+          - aarch64-apple-darwin
+    steps:
+      - name: Placeholder (implemented in F16-11)
+        run: echo "build-macos ${{ matrix.target }} placeholder"
