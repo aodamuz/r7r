@@ -2,18 +2,23 @@
   "name": "r7r",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "pnpm --filter desktop dev",
     "build": "pnpm --filter desktop build",
-    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit",
     "lint:ts": "oxlint apps packages scripts",
-    "test:ts": "pnpm -r --if-present test",
+    "test:ts": "pnpm -r --if-present test && vitest run",
     "tauri": "tauri"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "fflate": "^0.8.4",
     "oxlint": "^1.99.0",
-    "typescript": "~7.1.2"
+    "tsx": "^4.23.16",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
   }
 }

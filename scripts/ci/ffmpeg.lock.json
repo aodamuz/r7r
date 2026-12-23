@@ -1,0 +1,10 @@
+{
+  "targets": {
+    "x86_64-pc-windows-msvc": {
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+      "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "binaryEntry": "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe",
+      "licenseEntry": "ffmpeg-9.1-essentials_build/LICENSE"
+    }
+  }
+}
