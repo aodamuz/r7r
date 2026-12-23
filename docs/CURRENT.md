@@ -12,7 +12,7 @@
   - **Detalle:** Crear `.gitignore` raíz con `target/`, `node_modules/`, `dist/`, `src-tauri/binaries/`, `ci-logs/`, `.agents/`, `*.db`, `*.keyfile`; `README.md` mínimo con enlace a `AGENTS.md` y `docs/CURRENT.md`.
   - **Aceptación / Test:** `git status` limpio tras el primer commit; `git remote -v` muestra `origin`; el repo es público.
 
-- [ ] **[F0-02]** Colocar activos de diseño de entrada (`design.jpg`, `styles.css`) en la raíz
+- [x] **[F0-02]** Colocar activos de diseño de entrada (`design.jpg`, `styles.css`) en la raíz
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `design.jpg`, `styles.css` (raíz)
   - **Comando CLI (si aplica):** `N/A` (copia manual del usuario)
@@ -76,7 +76,7 @@
   - **Detalle:** Añadir `tailwindcss()` al array `plugins` de `vite.config.ts`; no crear `tailwind.config.js` (configuración en CSS por v4).
   - **Aceptación / Test:** `pnpm --filter desktop build` compila sin errores; no existe ningún `tailwind.config.*`.
 
-- [ ] **[F0-10]** Conectar `styles.css` raíz como entrada de Tailwind sin perder sus tokens
+- [x] **[F0-10]** Conectar `styles.css` raíz como entrada de Tailwind sin perder sus tokens
   - **Ámbito / Skill:** `CSS [ub-mode: NO]`
   - **Paquete / Archivos:** `styles.css` (raíz)
   - **Comando CLI (si aplica):** `N/A`
@@ -84,7 +84,7 @@
   - **Detalle:** Al inicio de `styles.css` añadir `@import "tailwindcss";`, `@custom-variant dark (&:where(.dark, .dark *));`, `@source "./apps/desktop/src";`, `@source "./packages/ui-*/src";`, `@source "./packages/block-*/src";`, `@source not "./.agents";`, `@source not "./docs";` (rutas relativas a la ubicación real del archivo; el brief las cita como `../packages/...` para cuando `styles.css` vive un nivel dentro; validar con el build). Preservar íntegro el resto del archivo.
   - **Aceptación / Test:** El CSS generado en `dist/assets/*.css` contiene utilidades Tailwind y la variante `.dark`; no se pierde ningún token existente.
 
-- [ ] **[F0-11]** Importar `styles.css`, instalar Zustand y `@tauri-apps/api`, y validar el pipeline CSS
+- [x] **[F0-11]** Importar `styles.css`, instalar Zustand y `@tauri-apps/api`, y validar el pipeline CSS
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `apps/desktop/src/main.tsx`, `apps/desktop/vite.config.ts`
   - **Comando CLI (si aplica):** `pnpm --filter desktop add zustand @tauri-apps/api`

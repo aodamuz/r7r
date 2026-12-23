@@ -9,6 +9,7 @@ export function App() {
 
   return (
     <>
+      <div class="hidden dark:block">theme probe</div>
       <section id="center">
         <div class="hero">
           <img src={heroImg} class="base" width="170" height="179" alt="" />
