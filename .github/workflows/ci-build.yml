@@ -109,9 +109,11 @@ jobs:
             binutils-mingw-w64-x86-64 \
             g++-mingw-w64-x86-64 \
             gcc-mingw-w64-x86-64 \
+            libz-mingw-w64-dev \
             make \
             nasm \
             pkg-config \
+            win-iconv-mingw-w64-dev \
             xz-utils
       - name: Build FFmpeg audio-only sidecar
         run: node scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc
@@ -173,14 +175,28 @@ jobs:
           }
           Write-Host $version
           $encoders = & $ff -hide_banner -encoders 2>&1 | Out-String
-          foreach ($name in @("libmp3lame", "libopus", "libvorbis", "aac", "flac", "alac")) {
-            if ($encoders -notmatch "(?m)^\s*A\S*\s+$name\s") {
-              Write-Error "FFmpeg missing audio encoder: $name"
+          foreach ($name in @("libmp3lame", "libopus", "libvorbis", "aac", "flac", "alac", "mjpeg", "png")) {
+            if ($encoders -notmatch "(?m)^\s*\S+\s+$name\s") {
+              Write-Error "FFmpeg missing encoder: $name"
+              exit 1
+            }
+          }
+          $decoders = & $ff -hide_banner -decoders 2>&1 | Out-String
+          foreach ($name in @("mp3", "aac", "flac", "vorbis", "opus", "mjpeg", "png", "webp", "bmp")) {
+            if ($decoders -notmatch "(?m)^\s*\S+\s+$name\s") {
+              Write-Error "FFmpeg missing decoder: $name"
+              exit 1
+            }
+          }
+          $filters = & $ff -hide_banner -filters 2>&1 | Out-String
+          foreach ($name in @("aresample", "loudnorm", "dynaudnorm", "showwavespic", "showspectrumpic", "scale")) {
+            if ($filters -notmatch "(?m)^\s*\S*\s+$name\s") {
+              Write-Error "FFmpeg missing filter: $name"
               exit 1
             }
           }
           $protocols = & $ff -hide_banner -protocols 2>&1 | Out-String
-          foreach ($proto in @("http", "https")) {
+          foreach ($proto in @("file", "pipe")) {
             if ($protocols -notmatch "(?m)^\s*$proto\s*$") {
               Write-Error "FFmpeg missing protocol: $proto"
               exit 1
@@ -188,12 +204,28 @@ jobs:
           }
           $tmp = "ci-artifacts/ffmpeg-smoke"
           New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-          $pcm = Join-Path $tmp "input.pcm"
-          $bytes = New-Object byte[] (48000 * 2 * 2)
-          [IO.File]::WriteAllBytes($pcm, $bytes)
+          $wav = Join-Path $tmp "input.wav"
+          $dataSize = 48000 * 2 * 2
+          $stream = [IO.File]::Create($wav)
+          $writer = New-Object IO.BinaryWriter($stream)
+          $writer.Write([Text.Encoding]::ASCII.GetBytes("RIFF"))
+          $writer.Write([int](36 + $dataSize))
+          $writer.Write([Text.Encoding]::ASCII.GetBytes("WAVE"))
+          $writer.Write([Text.Encoding]::ASCII.GetBytes("fmt "))
+          $writer.Write([int]16)
+          $writer.Write([int16]1)
+          $writer.Write([int16]2)
+          $writer.Write([int]48000)
+          $writer.Write([int](48000 * 2 * 2))
+          $writer.Write([int16]4)
+          $writer.Write([int16]16)
+          $writer.Write([Text.Encoding]::ASCII.GetBytes("data"))
+          $writer.Write([int]$dataSize)
+          $writer.Write((New-Object byte[] $dataSize))
+          $writer.Close()
           function Test-Transcode([string]$destName, [string[]]$encodeArgs) {
             $dest = Join-Path $tmp $destName
-            & $ff -hide_banner -loglevel error -y -f s16le -ar 48000 -ac 2 -i $pcm @encodeArgs $dest
+            & $ff -hide_banner -loglevel error -y -i $wav @encodeArgs $dest
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest) -or (Get-Item $dest).Length -eq 0) {
               Write-Error "FFmpeg transcode failed: $destName"
               exit 1
@@ -209,6 +241,12 @@ jobs:
           Test-Transcode "out.ogg" @("-c:a", "libvorbis", "-q:a", "4", "-f", "ogg")
           Test-Transcode "out.m4a" @("-c:a", "aac", "-b:a", "128k", "-f", "ipod")
           Test-Transcode "out.flac" @("-c:a", "flac", "-f", "flac")
+          $png = Join-Path $tmp "wave.png"
+          & $ff -hide_banner -loglevel error -y -i $wav -filter_complex "showwavespic=s=320x120" -frames:v 1 $png
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $png) -or (Get-Item $png).Length -eq 0) {
+            Write-Error "FFmpeg waveform render failed"
+            exit 1
+          }
           Get-ChildItem $tmp | Sort-Object Name | Format-Table Name, Length
       - name: Build and bundle desktop app
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1

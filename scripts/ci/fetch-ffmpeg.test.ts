@@ -51,7 +51,7 @@ describe('fetch-ffmpeg / build-ffmpeg', () => {
     expect(lock.targets['x86_64-pc-windows-msvc']?.hostTriple).toBe('x86_64-w64-mingw32')
   })
 
-  it('configures an audio-only FFmpeg with required codecs, network and filters', () => {
+  it('configures an audio-focused FFmpeg with cover-art images, metadata and offline protocols', () => {
     const args = ffmpegConfigureArgs('/opt/ffmpeg', 'x86_64-w64-mingw32')
     for (const required of [
       '--enable-cross-compile',
@@ -60,27 +60,32 @@ describe('fetch-ffmpeg / build-ffmpeg', () => {
       '--cross-prefix=x86_64-w64-mingw32-',
       '--pkg-config=pkg-config',
       '--pkg-config-flags=--static',
-      '--disable-swscale',
-      '--disable-ffprobe',
+      '--disable-everything',
+      '--disable-network',
       '--disable-autodetect',
-      '--enable-schannel',
+      '--enable-ffmpeg',
+      '--enable-ffprobe',
+      '--enable-swresample',
+      '--enable-swscale',
+      '--enable-avfilter',
+      '--enable-zlib',
+      '--enable-iconv',
       '--enable-libmp3lame',
       '--enable-libopus',
       '--enable-libvorbis',
-      '--enable-encoder=libmp3lame',
-      '--enable-encoder=libopus',
-      '--enable-encoder=libvorbis',
-      '--enable-protocol=https',
-      '--enable-protocol=http',
-      '--enable-demuxer=pcm_s16le',
-      '--enable-muxer=null',
-      '--enable-filter=loudnorm',
-      '--enable-filter=aresample',
+      '--enable-protocol=file,pipe',
+      '--enable-decoder=mp3*,aac*,flac,alac,vorbis,opus,pcm*,ac3,eac3,wavpack,wmav1,wmav2,mjpeg,png,webp,bmp',
+      '--enable-encoder=aac,flac,alac,pcm*,libmp3lame,libopus,libvorbis,mjpeg,png',
+      '--enable-parser=aac,flac,mpegaudio,opus,vorbis,mjpeg,png',
+      '--enable-demuxer=mp3,aac,flac,ogg,matroska,mov,wav,aiff,caf,asf,ffmetadata,image2,mjpeg,image_png_pipe',
+      '--enable-muxer=mp3,adts,flac,ogg,opus,matroska,mp4,ipod,wav,aiff,caf,ffmetadata,image2,mjpeg,null',
       '--enable-bsf=aac_adtstoasc',
+      '--enable-filter=aresample,aformat,anull,atrim,afade,volume,loudnorm,dynaudnorm,pan,channelmap,channelsplit,amerge,showwavespic,showspectrumpic,scale,format,null',
     ]) {
       expect(args).toContain(required)
     }
-    expect(args).not.toContain('--disable-network')
+    expect(args).not.toContain('--enable-schannel')
+    expect(args).not.toContain('--enable-protocol=http')
     expect(args).not.toContain('--enable-gpl')
     expect(args.join(' ')).not.toMatch(/libx264|libx265|libaom|libvpx/)
     expect(args).toContain(

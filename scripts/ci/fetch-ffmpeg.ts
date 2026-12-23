@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export interface FfmpegSourceSpec {
@@ -39,195 +39,22 @@ const DEFAULT_LOCK_PATH = join(SCRIPT_DIR, 'ffmpeg.lock.json')
 const DEFAULT_WORK_DIR = 'src-tauri/target/ffmpeg-build'
 const DEFAULT_OUT_DIR = 'src-tauri/binaries'
 
-const FFMPEG_PROTOCOLS = ['file', 'pipe', 'http', 'https', 'tcp', 'tls', 'udp']
-
-const FFMPEG_DEMUXERS = [
-  'aac',
-  'ac3',
-  'aiff',
-  'ape',
-  'asf',
-  'au',
-  'avi',
-  'flac',
-  'flv',
-  'matroska',
-  'mov',
-  'mp3',
-  'mpc',
-  'mpc8',
-  'ogg',
-  'rm',
-  'shorten',
-  'tak',
-  'tta',
-  'wav',
-  'wv',
-  'xwma',
-  'dsf',
-  ...pcmDemuxers(),
-]
-
-const FFMPEG_DECODERS = [
-  'aac',
-  'aac_latm',
-  'ac3',
-  'alac',
-  'als',
-  'ape',
-  'atrac1',
-  'atrac3',
-  'eac3',
-  'flac',
-  'gsm',
-  'gsm_ms',
-  'mp1',
-  'mp1float',
-  'mp2',
-  'mp2float',
-  'mp3',
-  'mp3adu',
-  'mp3adufloat',
-  'mp3float',
-  'mp3on4',
-  'mp3on4float',
-  'mpc7',
-  'mpc8',
-  'opus',
-  'ra_144',
-  'ra_288',
-  'ralf',
-  'shorten',
-  'tak',
-  'tta',
-  'vorbis',
-  'wavpack',
-  'wmalossless',
-  'wmapro',
-  'wmav1',
-  'wmav2',
-  'wmavoice',
-  'pcm_alaw',
-  'pcm_bluray',
-  'pcm_dvd',
-  'pcm_f32be',
-  'pcm_f32le',
-  'pcm_f64be',
-  'pcm_f64le',
-  'pcm_lxf',
-  'pcm_mulaw',
-  'pcm_s8',
-  'pcm_s8_planar',
-  'pcm_s16be',
-  'pcm_s16be_planar',
-  'pcm_s16le',
-  'pcm_s16le_planar',
-  'pcm_s24be',
-  'pcm_s24daud',
-  'pcm_s24le',
-  'pcm_s24le_planar',
-  'pcm_s32be',
-  'pcm_s32le',
-  'pcm_s32le_planar',
-  'pcm_u8',
-  'pcm_u16be',
-  'pcm_u16le',
-  'pcm_u24be',
-  'pcm_u24le',
-  'pcm_u32be',
-  'pcm_u32le',
-  'pcm_zork',
-  'dsd_lsbf',
-  'dsd_msbf',
-  'dsd_lsbf_planar',
-  'dsd_msbf_planar',
-]
-
-const FFMPEG_PARSERS = [
-  'aac',
-  'aac_latm',
-  'ac3',
-  'cook',
-  'dca',
-  'flac',
-  'gsm',
-  'mpegaudio',
-  'tak',
-  'vorbis',
-]
-
-const FFMPEG_FILTERS = [
-  'aformat',
-  'anull',
-  'atrim',
-  'format',
-  'null',
-  'setpts',
-  'trim',
-  'aresample',
-  'loudnorm',
-  'ebur128',
-  'volume',
-  'astats',
-  'asetnsamples',
-  'apad',
-]
-
-const FFMPEG_ENCODERS = [
-  'libmp3lame',
-  'aac',
-  'ac3',
-  'eac3',
-  'mp2',
-  'flac',
-  'alac',
-  'wavpack',
-  'tta',
-  'opus',
-  'libopus',
-  'vorbis',
-  'libvorbis',
-  'wmav1',
-  'wmav2',
-  'pcm_s16le',
-  'pcm_s16be',
-  'pcm_s24le',
-  'pcm_s32le',
-  'pcm_f32le',
-  'pcm_u8',
-  'pcm_alaw',
-  'pcm_mulaw',
-]
-
-const FFMPEG_MUXERS = [
-  'mp3',
-  'wav',
-  'w64',
-  'aiff',
-  'flac',
-  'mp4',
-  'ipod',
-  'mov',
-  'ogg',
-  'oga',
-  'opus',
-  'wv',
-  'ac3',
-  'eac3',
-  'asf',
-  'mp2',
-  'adts',
-  'latm',
-  'tta',
-  'au',
-  'caf',
-  'matroska',
-  'null',
-]
-
-function pcmDemuxers(): string[] {
-  return ['pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le', 'pcm_f64le']
-}
+// Audio-first configure researched for R7R: audio decode/encode plus the
+// metadata and image pieces needed for cover art and waveform/spectrum output.
+// FFmpeg 9.1 notes: the raw image pipe demuxer is named `image_png_pipe` in
+// configure, and the legacy `mp3_header_decompress` BSF no longer exists.
+const FFMPEG_ENABLE_DECODERS =
+  'mp3*,aac*,flac,alac,vorbis,opus,pcm*,ac3,eac3,wavpack,wmav1,wmav2,mjpeg,png,webp,bmp'
+const FFMPEG_ENABLE_ENCODERS = 'aac,flac,alac,pcm*,libmp3lame,libopus,libvorbis,mjpeg,png'
+const FFMPEG_ENABLE_PARSERS = 'aac,flac,mpegaudio,opus,vorbis,mjpeg,png'
+const FFMPEG_ENABLE_DEMUXERS =
+  'mp3,aac,flac,ogg,matroska,mov,wav,aiff,caf,asf,ffmetadata,image2,mjpeg,image_png_pipe'
+const FFMPEG_ENABLE_MUXERS =
+  'mp3,adts,flac,ogg,opus,matroska,mp4,ipod,wav,aiff,caf,ffmetadata,image2,mjpeg,null'
+const FFMPEG_ENABLE_BSFS = 'aac_adtstoasc'
+const FFMPEG_ENABLE_FILTERS =
+  'aresample,aformat,anull,atrim,afade,volume,loudnorm,dynaudnorm,pan,channelmap,channelsplit,amerge,showwavespic,showspectrumpic,scale,format,null'
+const FFMPEG_ENABLE_PROTOCOLS = 'file,pipe'
 
 export function parseArgs(argv: string[]): BuildOptions {
   const options: BuildOptions = {
@@ -293,10 +120,6 @@ export function verifySource(data: Uint8Array, expectedSha256: string): void {
   }
 }
 
-function componentFlags(flag: string, names: string[]): string[] {
-  return names.map((name) => `--enable-${flag}=${name}`)
-}
-
 export function ffmpegConfigureArgs(prefix: string, hostTriple: string): string[] {
   return [
     `--prefix=${prefix}`,
@@ -309,46 +132,31 @@ export function ffmpegConfigureArgs(prefix: string, hostTriple: string): string[
     '--disable-shared',
     '--enable-static',
     '--enable-pic',
+    '--disable-everything',
     '--disable-doc',
     '--disable-debug',
-    '--disable-avdevice',
-    '--disable-swscale',
+    '--disable-network',
+    '--disable-autodetect',
     '--disable-programs',
     '--enable-ffmpeg',
-    '--disable-ffprobe',
+    '--enable-ffprobe',
     '--disable-ffplay',
-    '--disable-autodetect',
-    '--disable-muxers',
-    '--disable-demuxers',
-    '--disable-zlib',
-    '--disable-lzma',
-    '--disable-bzlib',
-    '--disable-iconv',
-    '--disable-libxcb',
-    '--disable-bsfs',
-    '--disable-filters',
-    '--disable-parsers',
-    '--disable-indevs',
-    '--disable-outdevs',
-    '--disable-encoders',
-    '--disable-decoders',
-    '--disable-hwaccels',
-    '--disable-nvenc',
-    '--disable-videotoolbox',
-    '--disable-audiotoolbox',
-    '--disable-protocols',
-    '--enable-schannel',
+    '--enable-swresample',
+    '--enable-swscale',
+    '--enable-avfilter',
+    '--enable-zlib',
+    '--enable-iconv',
     '--enable-libmp3lame',
     '--enable-libopus',
     '--enable-libvorbis',
-    ...componentFlags('protocol', FFMPEG_PROTOCOLS),
-    ...componentFlags('demuxer', FFMPEG_DEMUXERS),
-    ...componentFlags('decoder', FFMPEG_DECODERS),
-    ...componentFlags('parser', FFMPEG_PARSERS),
-    ...componentFlags('encoder', FFMPEG_ENCODERS),
-    ...componentFlags('muxer', FFMPEG_MUXERS),
-    ...componentFlags('filter', FFMPEG_FILTERS),
-    '--enable-bsf=aac_adtstoasc',
+    `--enable-protocol=${FFMPEG_ENABLE_PROTOCOLS}`,
+    `--enable-decoder=${FFMPEG_ENABLE_DECODERS}`,
+    `--enable-encoder=${FFMPEG_ENABLE_ENCODERS}`,
+    `--enable-parser=${FFMPEG_ENABLE_PARSERS}`,
+    `--enable-demuxer=${FFMPEG_ENABLE_DEMUXERS}`,
+    `--enable-muxer=${FFMPEG_ENABLE_MUXERS}`,
+    `--enable-bsf=${FFMPEG_ENABLE_BSFS}`,
+    `--enable-filter=${FFMPEG_ENABLE_FILTERS}`,
     `--extra-cflags=-I${prefix}/include -static -static-libgcc -static-libstdc++`,
     `--extra-ldflags=-L${prefix}/lib -static -static-libgcc -static-libstdc++`,
   ]
@@ -435,7 +243,7 @@ function extractSource(archivePath: string, destination: string): void {
 }
 
 function toolchainEnv(hostTriple: string, prefix: string): NodeJS.ProcessEnv {
-  const pkgConfigPath = join(prefix, 'lib', 'pkgconfig')
+  const pkgConfigPath = [join(prefix, 'lib', 'pkgconfig'), `/usr/${hostTriple}/lib/pkgconfig`].join(delimiter)
   return {
     ...process.env,
     CC: `${hostTriple}-gcc`,
