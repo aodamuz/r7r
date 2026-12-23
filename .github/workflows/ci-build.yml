@@ -82,9 +82,53 @@ jobs:
     name: Build and package (Windows)
     needs: [lint-and-typecheck, rust-tests]
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
-      - name: Skeleton placeholder
-        run: echo "build-and-package placeholder (implemented in F0-21)"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build radio-ingest sidecar
+        run: cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc
+      - name: Stage radio-ingest sidecar
+        shell: bash
+        run: |
+          mkdir -p src-tauri/binaries
+          cp target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe
+      - name: Fetch FFmpeg essentials sidecar
+        run: pnpm exec tsx scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc
+      - name: Build and bundle desktop app
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: --target x86_64-pc-windows-msvc
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseDraft: true
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          if-no-files-found: error
+          path: |
+            target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+            target/x86_64-pc-windows-msvc/release/*.exe
+            src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe
+            src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
 
   build-linux:
     name: Build Linux (${{ matrix.target }})

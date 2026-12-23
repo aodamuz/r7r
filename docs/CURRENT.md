@@ -148,7 +148,7 @@
   - **Detalle:** Pasos obligatorios: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `pnpm typecheck`, `pnpm lint:ts`, `pnpm build`. Cualquier fallo bloquea `rust-tests`.
   - **Aceptación / Test:** Run verde; forzar un warning de clippy debe hacer fallar el job y detener la cadena.
 
-- [ ] **[F0-19]** Implementar job `rust-tests` con `cargo nextest` + JUnit + backtrace completo
+- [x] **[F0-19]** Implementar job `rust-tests` con `cargo nextest` + JUnit + backtrace completo
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.github/workflows/ci-build.yml`, `.config/nextest.toml`
   - **Comando CLI (si aplica):** Paso `taiki-e/install-action@<SHA>` con tool `nextest` → `cargo nextest run --workspace --profile ci --no-fail-fast` con env `RUST_BACKTRACE=full`
