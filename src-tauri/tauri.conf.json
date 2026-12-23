@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "identifier": "com.r7r.radio",
   "build": {
-    "frontendDist": "../apps/desktop/dist",
+    "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
-    "beforeDevCommand": "pnpm --filter desktop dev",
-    "beforeBuildCommand": "pnpm --filter desktop build"
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build"
   },
   "app": {
     "windows": [

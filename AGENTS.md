@@ -1,7 +1,7 @@
 # AGENTS.md — R7R · Sistema Profesional de Automatización y Emisión de Radio
 
 > **Backend:** 100 % Rust · Cargo Workspace desacoplado · Tauri v2 · SQLite + SQLCipher · symphonia + FFmpeg essentials · sidecar `radio-ingest`.
-> **Frontend:** 100 % TypeScript estricto (cero JavaScript) · monorepo `pnpm` · Preact · Tailwind CSS v4 · Zustand · `<canvas>` para todo movimiento.
+> **Frontend:** 100 % TypeScript estricto (cero JavaScript) · monorepo `pnpm` · Preact · Tailwind CSS v4 · Preact Signals (`@preact/signals`) · `<canvas>` para todo movimiento.
 > **Cero Python.** Compilación pesada y tests formales delegados a GitHub Actions con `https://github.com/tauri-apps/tauri-action`.
 > **Idioma:** planificación en español; identificadores de código, crates, paquetes, tipos, funciones, comandos y commits en inglés.
 
@@ -65,10 +65,30 @@ docs/
 | 13 | `12-frontend-base.md` | Fase 12 — Frontend: auditoría `design.jpg`, `styles.css`, configuración estricta | 15 (F12-01 – F12-15) | Pendiente |
 | 14 | `13-frontend-shared.md` | Fase 13 — Paquetes compartidos `packages/shared-*` | 16 (F13-01 – F13-16) | Pendiente |
 | 15 | `14-frontend-ui.md` | Fase 14 — Componentes atómicos `packages/ui-*` | 26 (F14-01 – F14-26) | Pendiente |
-| 16 | `15-frontend-bloques.md` | Fase 15 — Bloques funcionales `packages/block-*` + integración en `apps/desktop` | 21 (F15-01 – F15-21) | Pendiente |
+| 16 | `15-frontend-bloques.md` | Fase 15 — Bloques funcionales `packages/block-*` + integración en la app frontend raíz | 21 (F15-01 – F15-21) | Pendiente |
 | 17 | `16-release-multiplataforma.md` | Fase 16 — Empaquetado final, release, docs y activación multiplataforma | 14 (F16-01 – F16-14) | Pendiente |
 
 **Total: 17 conceptos (Fase 0 – Fase 16), 283 tareas.** Arranque: **F0-01**, **F0-02**, **F0-03** (en `docs/CURRENT.md`).
+
+## Estructura canónica del repositorio
+
+- **Frontend en la raíz** (la raíz es a la vez paquete frontend y workspace root de `pnpm`): `index.html`, `src/`, `public/`, `dist/`, `vite.config.ts`, `vitest.config.ts`, `tsconfig.json`, `tsconfig.scripts.json`, `vitest.scripts.config.ts`, `package.json`, `pnpm-workspace.yaml`, `styles.css`.
+- **Monorepo del frontend:** `packages/*` (`shared-*`, `ui-*`, `block-*`); `pnpm-workspace.yaml` declara solo `packages/*`.
+- **Backend y Cargo en `src-tauri/`:** `src-tauri/Cargo.toml` contiene el package `radio-desktop` y el `[workspace]` con `members = ["crates/*"]`; ahí viven `Cargo.lock`, `crates/radio-*`, `target/`, `.config/nextest.toml` (JUnit en `src-tauri/target/nextest/ci/junit.xml`), `binaries/`, `gen/` e `icons/`.
+- **Estado frontend:** `@preact/signals` (Preact Signals: `signal`, `computed`, `useSignal`, `useSignalEffect`, `batch`). **Zustand está prohibido.**
+- **Scripts raíz:** `pnpm dev`, `pnpm build`, `pnpm typecheck`, `pnpm lint:ts`, `pnpm test`, `pnpm test:scripts`, `pnpm test:ts`, `pnpm tauri`. Todo comando Cargo desde la raíz usa `--manifest-path src-tauri/Cargo.toml` (o se ejecuta con cwd `src-tauri`).
+
+Los archivos históricos `docs/todos/*`, `docs/plan/*`, `docs/adr/*` y `docs/done/*` pueden citar la estructura anterior; se interpretan con este mapeo:
+
+| Referencia heredada | Ruta canónica actual |
+|---|---|
+| `apps/desktop/<archivo>` | `<archivo>` en la raíz (p. ej. `apps/desktop/src/App.tsx` → `src/App.tsx`) |
+| `Cargo.toml` / `Cargo.lock` (raíz) | `src-tauri/Cargo.toml` / `src-tauri/Cargo.lock` |
+| `crates/<crate>` | `src-tauri/crates/<crate>` |
+| `.config/nextest.toml` | `src-tauri/.config/nextest.toml` |
+| `target/...` | `src-tauri/target/...` |
+| `pnpm --filter desktop <script>` | `pnpm <script>` |
+| `zustand` / `Zustand` | `@preact/signals` (Preact Signals) |
 
 ## Reglas maestras (obligatorias en toda tarea)
 
@@ -85,7 +105,7 @@ docs/
 
 ## Prerrequisitos externos e incidencias conocidas
 
-- **Directorio vacío:** `design.jpg` y `styles.css` no existen todavía en la raíz; **F0-02** obliga a colocarlos antes de la Fase 12 (y antes de tocar estilos).
+- **Activos de diseño:** `design.jpg` y `styles.css` ya están colocados en la raíz (F0-02); son bloqueantes para la Fase 12 y la Fase 16.
 - **Skill `ub-mode`:** no figura en la lista de skills instaladas en el entorno actual; antes del primer archivo `.ts`/`.tsx` debe instalarse/activarse (p. ej. vía `/find-extensions` o `skill-creator`). Todas las tareas TS llevan su etiqueta `[ub-mode: SÍ]`.
 - **Formato de cada tarea:** `ID`, título, `Ámbito / Skill`, `Paquete / Archivos`, `Comando CLI (si aplica)`, `Depende de`, `Detalle`, `Aceptación / Test`.
 

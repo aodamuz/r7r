@@ -15,7 +15,7 @@ const SAMPLE_JUNIT = `<?xml version="1.0" encoding="UTF-8"?>
   <testsuite name="radio-core" tests="2" failures="1">
     <testcase name="it_works" classname="radio_core::tests" time="0.001"/>
     <testcase name="it_fails" classname="radio_core::tests" time="0.002">
-      <failure message="assertion failed: left == right">thread 'tests::it_fails' panicked at crates/radio-core/src/lib.rs:12:5:
+      <failure message="assertion failed: left == right">thread 'tests::it_fails' panicked at src-tauri/crates/radio-core/src/lib.rs:12:5:
 assertion \`left == right\` failed
   left: 1
  right: 2
@@ -31,7 +31,7 @@ test tests::it_fails ... FAILED
 failures:
 
 ---- tests::it_fails stdout ----
-thread 'tests::it_fails' panicked at crates/radio-core/src/lib.rs:12:5:
+thread 'tests::it_fails' panicked at src-tauri/crates/radio-core/src/lib.rs:12:5:
 assertion \`left == right\` failed
   left: 1
  right: 2
@@ -65,12 +65,12 @@ describe('failure-report', () => {
   it('extracts panic excerpts with their source location', () => {
     const excerpts = extractPanicExcerpts(SAMPLE_LOG)
     expect(excerpts).toHaveLength(1)
-    expect(excerpts[0]?.location).toBe('crates/radio-core/src/lib.rs:12:5')
+    expect(excerpts[0]?.location).toBe('src-tauri/crates/radio-core/src/lib.rs:12:5')
     expect(excerpts[0]?.excerpt).toContain('panicked at')
   })
 
   it('finds file and line in mixed text', () => {
-    expect(extractLocation('failed at apps/desktop/src/App.tsx:27')).toBe('apps/desktop/src/App.tsx:27')
+    expect(extractLocation('failed at src/App.tsx:27')).toBe('src/App.tsx:27')
     expect(extractLocation('no location here')).toBeNull()
   })
 
@@ -81,13 +81,16 @@ describe('failure-report', () => {
       '--logs-dir',
       'ci-logs',
       '--junit',
-      'target/nextest/ci/junit.xml',
+      'src-tauri/target/nextest/ci/junit.xml',
       '--commands',
-      'cargo fmt --all --check\ncargo nextest run --workspace',
+      'cargo fmt --all --check --manifest-path src-tauri/Cargo.toml\ncargo nextest run --workspace --manifest-path src-tauri/Cargo.toml',
     ])
     expect(options.job).toBe('rust-tests')
-    expect(options.junitPath).toBe('target/nextest/ci/junit.xml')
-    expect(options.commands).toEqual(['cargo fmt --all --check', 'cargo nextest run --workspace'])
+    expect(options.junitPath).toBe('src-tauri/target/nextest/ci/junit.xml')
+    expect(options.commands).toEqual([
+      'cargo fmt --all --check --manifest-path src-tauri/Cargo.toml',
+      'cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml',
+    ])
     expect(() => parseArgs([])).toThrow(/--job/)
   })
 
@@ -101,7 +104,7 @@ describe('failure-report', () => {
       job: 'rust-tests',
       logsDir: join(workDir, 'ci-logs'),
       junitPath,
-      commands: ['cargo nextest run --workspace --profile ci --no-fail-fast'],
+      commands: ['cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast'],
       env: {
         GITHUB_SHA: 'abc123def456',
         GITHUB_REF_NAME: 'main',
@@ -125,15 +128,21 @@ describe('failure-report', () => {
     expect(metadata.commitSha).toBe('abc123def456')
     expect(metadata.branch).toBe('main')
     expect(metadata.os).toBe('Windows')
-    expect(metadata.commands).toEqual(['cargo nextest run --workspace --profile ci --no-fail-fast'])
+    expect(metadata.commands).toEqual([
+      'cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast',
+    ])
     expect(metadata.failedTests[0]?.name).toBe('it_fails')
-    expect(metadata.failedTests[0]?.location).toBe('crates/radio-core/src/lib.rs:12:5')
+    expect(metadata.failedTests[0]?.location).toBe('src-tauri/crates/radio-core/src/lib.rs:12:5')
 
     const diagnosis = readFileSync(result.diagnosisPath, 'utf8')
     expect(diagnosis).toContain('radio_core::tests::it_fails')
-    expect(diagnosis).toContain('crates/radio-core/src/lib.rs:12:5')
-    expect(diagnosis).toContain("cargo nextest run -E 'test(radio_core::tests::it_fails)'")
-    expect(diagnosis).toContain('cargo nextest run --workspace --profile ci --no-fail-fast')
+    expect(diagnosis).toContain('src-tauri/crates/radio-core/src/lib.rs:12:5')
+    expect(diagnosis).toContain(
+      "cargo nextest run --manifest-path src-tauri/Cargo.toml -E 'test(radio_core::tests::it_fails)'",
+    )
+    expect(diagnosis).toContain(
+      'cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast',
+    )
 
     const summary = readFileSync(summaryPath, 'utf8')
     expect(summary).toContain('CI failure — rust-tests')

@@ -30,7 +30,7 @@ export interface InstalledFfmpeg {
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_LOCK_PATH = join(SCRIPT_DIR, 'ffmpeg.lock.json')
-const DEFAULT_CACHE_DIR = 'target/ffmpeg-cache'
+const DEFAULT_CACHE_DIR = 'src-tauri/target/ffmpeg-cache'
 const DEFAULT_OUT_DIR = 'src-tauri/binaries'
 
 export function parseArgs(argv: string[]): FetchOptions {

@@ -26,22 +26,22 @@ gh run list --workflow ci-build.yml
 gh run watch <run-id>
 gh run download <run-id> -n <artifact> -D dist
 
-# Rust (local ligero; la suite formal corre en CI)
-cargo new --vcs none --lib crates/<crate>
-cargo add -p <crate> <dep> [--features ...]
-cargo check --workspace
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo nextest run --workspace --profile ci --no-fail-fast   # CI / con nextest instalado
+# Rust (local ligero; la suite formal corre en CI; todo Cargo vive en src-tauri/)
+cargo new --vcs none --lib src-tauri/crates/<crate>
+cargo add -p <crate> <dep> [--features ...] --manifest-path src-tauri/Cargo.toml
+cargo check --workspace --manifest-path src-tauri/Cargo.toml
+cargo fmt --all --check --manifest-path src-tauri/Cargo.toml
+cargo clippy --workspace --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
+cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast   # CI / con nextest instalado
 
-# Frontend
-pnpm create vite@latest apps/desktop --template preact-ts
+# Frontend (app en la raíz + paquetes en packages/*)
+pnpm create vite@latest . --template preact-ts
 pnpm --filter <pkg> add [--save-dev] <dep...>
 pnpm exec tsx scripts/new-package.ts <nombre> --type <shared|ui|block>
 pnpm typecheck && pnpm lint:ts && pnpm test:ts && pnpm build
 
 # Contrato Rust → TS
-TS_RS_EXPORT_DIR=packages/shared-types/src/generated cargo test -p radio-api export_bindings
+TS_RS_EXPORT_DIR=packages/shared-types/src/generated cargo test -p radio-api export_bindings --manifest-path src-tauri/Cargo.toml
 
 # Release
 gh workflow run ci-build.yml -f enable_unix=true

@@ -33,95 +33,95 @@
   - **Paquete / Archivos:** `package.json` (raíz), `pnpm-workspace.yaml`
   - **Comando CLI (si aplica):** `corepack enable` → crear manualmente `package.json` mínimo (`private: true`) → `corepack use pnpm@latest` (fija `packageManager` en `package.json`)
   - **Depende de:** F0-01
-  - **Detalle:** `pnpm-workspace.yaml` con `packages: ["apps/*", "packages/*"]`. Campos de configuración sin CLI equivalente se escriben manualmente; nunca dependencias.
+  - **Detalle:** `pnpm-workspace.yaml` con `packages: ["packages/*"]`; la app frontend vive en la raíz (que actúa como workspace root y paquete frontend) y no se declara como paquete hijo. Campos de configuración sin CLI equivalente se escriben manualmente; nunca dependencias.
   - **Aceptación / Test:** `pnpm --version` coincide con `packageManager`; `pnpm install` sin errores.
 
 - [x] **[F0-05]** Crear Cargo Workspace raíz y los 8 crates base con `cargo new`
   - **Ámbito / Skill:** `Rust`
-  - **Paquete / Archivos:** `Cargo.toml` (raíz), `crates/radio-{core,db,dsp,audio,scheduler,api}` (lib), `crates/radio-ingest` (bin), `crates/radio-cli` (bin)
-  - **Comando CLI (si aplica):** `cargo new --vcs none --lib crates/radio-core` · `cargo new --vcs none --lib crates/radio-db` · `cargo new --vcs none --lib crates/radio-dsp` · `cargo new --vcs none --lib crates/radio-audio` · `cargo new --vcs none --lib crates/radio-scheduler` · `cargo new --vcs none --bin crates/radio-ingest` · `cargo new --vcs none --lib crates/radio-api` · `cargo new --vcs none --bin crates/radio-cli`; crear `Cargo.toml` raíz con `[workspace]` `resolver = "3"` y `members = ["crates/*"]` (glob; `src-tauri` se añade en F0-07)
+  - **Paquete / Archivos:** `src-tauri/Cargo.toml` (workspace), `src-tauri/crates/radio-{core,db,dsp,audio,scheduler,api}` (lib), `src-tauri/crates/radio-ingest` (bin), `src-tauri/crates/radio-cli` (bin)
+  - **Comando CLI (si aplica):** `cargo new --vcs none --lib src-tauri/crates/radio-core` · `cargo new --vcs none --lib src-tauri/crates/radio-db` · `cargo new --vcs none --lib src-tauri/crates/radio-dsp` · `cargo new --vcs none --lib src-tauri/crates/radio-audio` · `cargo new --vcs none --lib src-tauri/crates/radio-scheduler` · `cargo new --vcs none --bin src-tauri/crates/radio-ingest` · `cargo new --vcs none --lib src-tauri/crates/radio-api` · `cargo new --vcs none --bin src-tauri/crates/radio-cli`; crear `src-tauri/Cargo.toml` con `[workspace]` `resolver = "3"` y `members = ["crates/*"]` (el package `radio-desktop` se añade en F0-07)
   - **Depende de:** F0-03
-  - **Detalle:** `radio-ingest` expone además `src/lib.rs` para reutilizar su lógica en tests; `radio-cli` depende internamente de los demás crates.
-  - **Aceptación / Test:** `cargo metadata --no-deps --format-version 1` lista los 8 paquetes; `cargo check --workspace` compila sin warnings.
+  - **Detalle:** `radio-ingest` expone además `src/lib.rs` para reutilizar su lógica en tests; `radio-cli` depende internamente de los demás crates. Todo Cargo (workspace, crates, lockfile, target) vive bajo `src-tauri/`.
+  - **Aceptación / Test:** `cargo metadata --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml` lista los 8 paquetes; `cargo check --workspace --manifest-path src-tauri/Cargo.toml` compila sin warnings.
 
 - [x] **[F0-06]** Configurar `Cargo.toml` del workspace: perfiles, lints y `rust-toolchain.toml`
   - **Ámbito / Skill:** `Rust`
-  - **Paquete / Archivos:** `Cargo.toml` (raíz), `rust-toolchain.toml`
+  - **Paquete / Archivos:** `src-tauri/Cargo.toml`, `rust-toolchain.toml`
   - **Comando CLI (si aplica):** `N/A` (campos de configuración sin CLI equivalente)
   - **Depende de:** F0-05
   - **Detalle:** `[workspace.package]` con `version`, `edition = "2024"`, `license = "MIT"` (coherente con GPLv3 del sidecar FFmpeg solo como binario separado; revisar en F0-27); `[workspace.lints.clippy]` con reglas base; `[profile.release]` `lto = "thin"`, `codegen-units = 1`, `strip = "debuginfo"`; `rust-toolchain.toml` fijando canal `stable` + componentes `rustfmt`, `clippy`.
-  - **Aceptación / Test:** `cargo fmt --all --check` y `cargo clippy --workspace --all-targets -- -D warnings` pasan en el esqueleto vacío.
+  - **Aceptación / Test:** `cargo fmt --all --check --manifest-path src-tauri/Cargo.toml` y `cargo clippy --workspace --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings` pasan en el esqueleto vacío.
 
 - [x] **[F0-07]** Inicializar Tauri v2 en la raíz (`src-tauri`) con el CLI oficial
   - **Ámbito / Skill:** `Rust`
   - **Paquete / Archivos:** `src-tauri/` (generado), `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`
-  - **Comando CLI (si aplica):** `pnpm add -D -w @tauri-apps/cli` → `pnpm tauri init --help` para confirmar flags → `pnpm tauri init --ci --app-name r7r-radio --window-title "R7R Radio" --frontend-dist ../apps/desktop/dist --dev-url http://localhost:1420 --before-dev-command "pnpm --filter desktop dev" --before-build-command "pnpm --filter desktop build"`
+  - **Comando CLI (si aplica):** `pnpm add -D -w @tauri-apps/cli` → `pnpm tauri init --help` para confirmar flags → `pnpm tauri init --ci --app-name r7r-radio --window-title "R7R Radio" --frontend-dist ../dist --dev-url http://localhost:1420 --before-dev-command "pnpm dev" --before-build-command "pnpm build"`
   - **Depende de:** F0-04, F0-05
-  - **Detalle:** Añadir `"src-tauri"` a `members` del `Cargo.toml` raíz; fijar el nombre del crate en `src-tauri/Cargo.toml` a `radio-desktop` (campo sin CLI). No tocar dependencias a mano.
-  - **Aceptación / Test:** `cargo check -p radio-desktop` compila; `src-tauri/tauri.conf.json` contiene `frontendDist`, `devUrl` y `beforeBuildCommand` correctos.
+  - **Detalle:** Añadir `[workspace]` (`resolver = "3"`, `members = ["crates/*"]`), `[workspace.package]`, `[workspace.lints.clippy]` y `[profile.release]` en `src-tauri/Cargo.toml` junto al package `radio-desktop`; fijar el nombre del crate a `radio-desktop` (campo sin CLI). No tocar dependencias a mano. `frontendDist` apunta a `../dist` (frontend en la raíz).
+  - **Aceptación / Test:** `cargo check -p radio-desktop --manifest-path src-tauri/Cargo.toml` compila; `src-tauri/tauri.conf.json` contiene `frontendDist`, `devUrl` y `beforeBuildCommand` correctos.
 
-- [x] **[F0-08]** Scaffold del frontend con Vite + Preact TS en `apps/desktop`
+- [x] **[F0-08]** Scaffold del frontend con Vite + Preact TS en la raíz
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
-  - **Paquete / Archivos:** `apps/desktop/` (index.html, `src/main.tsx`, `src/App.tsx`, `vite.config.ts`, `tsconfig.json`, `package.json`)
-  - **Comando CLI (si aplica):** `pnpm create vite@latest apps/desktop --template preact-ts` → `pnpm install`
+  - **Paquete / Archivos:** raíz (`index.html`, `src/main.tsx`, `src/App.tsx`, `vite.config.ts`, `tsconfig.json`, `package.json`, `public/`)
+  - **Comando CLI (si aplica):** `pnpm create vite@latest . --template preact-ts` (scaffold temporal y traslado a la raíz) → `pnpm install`
   - **Depende de:** F0-04
-  - **Detalle:** En `vite.config.ts` fijar `server.port = 1420`, `strictPort: true`, `clearScreen: false`. Eliminar cualquier archivo `.js`/`.cjs` generado (solo `.ts`/`.tsx`). No usar `ub-mode` en CSS.
-  - **Aceptación / Test:** `pnpm --filter desktop build` genera `dist/`; `pnpm --filter desktop dev` sirve en `http://localhost:1420`; `git ls-files "*.js" "*.cjs" "*.mjs"` vacío.
+  - **Detalle:** En `vite.config.ts` fijar `server.port = 1420`, `strictPort: true`, `clearScreen: false`, `host: TAURI_DEV_HOST || false`, HMR condicional y `watch.ignored: ["**/src-tauri/**"]`. Eliminar cualquier archivo `.js`/`.cjs` generado (solo `.ts`/`.tsx`). No usar `ub-mode` en CSS.
+  - **Aceptación / Test:** `pnpm build` genera `dist/`; `pnpm dev` sirve en `http://localhost:1420`; `git ls-files "*.js" "*.cjs" "*.mjs"` vacío.
 
 - [x] **[F0-09]** Instalar Tailwind CSS v4 (`@tailwindcss/vite`) y registrar el plugin en Vite
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
-  - **Paquete / Archivos:** `apps/desktop/vite.config.ts`, `apps/desktop/package.json`
-  - **Comando CLI (si aplica):** `pnpm --filter desktop add -D tailwindcss @tailwindcss/vite`
+  - **Paquete / Archivos:** `vite.config.ts`, `package.json` (raíz)
+  - **Comando CLI (si aplica):** `pnpm add -D @tailwindcss/vite tailwindcss`
   - **Depende de:** F0-08
   - **Detalle:** Añadir `tailwindcss()` al array `plugins` de `vite.config.ts`; no crear `tailwind.config.js` (configuración en CSS por v4).
-  - **Aceptación / Test:** `pnpm --filter desktop build` compila sin errores; no existe ningún `tailwind.config.*`.
+  - **Aceptación / Test:** `pnpm build` compila sin errores; no existe ningún `tailwind.config.*`.
 
 - [x] **[F0-10]** Conectar `styles.css` raíz como entrada de Tailwind sin perder sus tokens
   - **Ámbito / Skill:** `CSS [ub-mode: NO]`
   - **Paquete / Archivos:** `styles.css` (raíz)
   - **Comando CLI (si aplica):** `N/A`
   - **Depende de:** F0-02, F0-09
-  - **Detalle:** Al inicio de `styles.css` añadir `@import "tailwindcss";`, `@custom-variant dark (&:where(.dark, .dark *));`, `@source "./apps/desktop/src";`, `@source "./packages/ui-*/src";`, `@source "./packages/block-*/src";`, `@source not "./.agents";`, `@source not "./docs";` (rutas relativas a la ubicación real del archivo; el brief las cita como `../packages/...` para cuando `styles.css` vive un nivel dentro; validar con el build). Preservar íntegro el resto del archivo.
+  - **Detalle:** Al inicio de `styles.css` añadir `@import "tailwindcss";`, `@custom-variant dark (&:where(.dark, .dark *));`, `@source "./src";`, `@source "./packages/ui-*/src";`, `@source "./packages/block-*/src";`, `@source not "./src-tauri";`, `@source not "./.agents";`, `@source not "./docs";` (rutas relativas a la raíz donde vive `styles.css`). Preservar íntegro el resto del archivo.
   - **Aceptación / Test:** El CSS generado en `dist/assets/*.css` contiene utilidades Tailwind y la variante `.dark`; no se pierde ningún token existente.
 
-- [x] **[F0-11]** Importar `styles.css`, instalar Zustand y `@tauri-apps/api`, y validar el pipeline CSS
+- [x] **[F0-11]** Importar `styles.css`, instalar `@preact/signals` (Preact Signals) y `@tauri-apps/api`, y validar el pipeline CSS
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
-  - **Paquete / Archivos:** `apps/desktop/src/main.tsx`, `apps/desktop/vite.config.ts`
-  - **Comando CLI (si aplica):** `pnpm --filter desktop add zustand @tauri-apps/api`
+  - **Paquete / Archivos:** `src/main.tsx`, `vite.config.ts`
+  - **Comando CLI (si aplica):** `pnpm add @preact/signals @tauri-apps/api`
   - **Depende de:** F0-10
-  - **Detalle:** Importar `../../../styles.css` desde `main.tsx`; ampliar `server.fs.allow` en `vite.config.ts` para permisar la raíz del monorepo; añadir un `<div class="hidden dark:block">` de prueba temporal.
-  - **Aceptación / Test:** `pnpm --filter desktop build` genera CSS con la utilidad de prueba y el `.dark` resuelto; dev server sirve sin errores de fs.
+  - **Detalle:** Importar `../styles.css` desde `src/main.tsx`; configurar en `vite.config.ts` el servidor para Tauri (`port: 1420`, `strictPort: true`, `host: TAURI_DEV_HOST || false`, HMR condicional y `watch.ignored: ["**/src-tauri/**"]`; ya no hace falta `server.fs.allow` al vivir el frontend en la raíz); añadir un `<div class="hidden dark:block">` de prueba temporal. La librería de estado es `@preact/signals`; **Zustand prohibido**.
+  - **Aceptación / Test:** `pnpm build` genera CSS con la utilidad de prueba y el `.dark` resuelto; dev server sirve sin errores de fs.
 
 - [x] **[F0-12]** Configurar TypeScript 100 % estricto (base compartida) y script `typecheck`
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
-  - **Paquete / Archivos:** `tsconfig.base.json`, `apps/desktop/tsconfig.json`, `package.json` (raíz)
+  - **Paquete / Archivos:** `tsconfig.base.json`, `tsconfig.json` (frontend raíz), `tsconfig.scripts.json` (scripts/CI), `package.json` (raíz)
   - **Comando CLI (si aplica):** `pnpm add -D -w typescript` (tsconfig se escribe manualmente: son campos sin CLI)
   - **Depende de:** F0-08
-  - **Detalle:** `tsconfig.base.json` con `strict: true`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `moduleResolution: "bundler"`, `jsx: "react-jsx"`, `jsxImportSource: "preact"`, `noEmit: true`. Cada paquete extiende la base. Prohibido `.js`.
-  - **Aceptación / Test:** `pnpm --filter desktop typecheck` (script `tsc --noEmit`) pasa; inyectar `const x: any` produce error de lint/ts.
+  - **Detalle:** `tsconfig.base.json` con `strict: true`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `moduleResolution: "bundler"`, `jsx: "react-jsx"`, `jsxImportSource: "preact"`, `noEmit: true`. `tsconfig.json` extiende la base para `src/` y configs de Vite/Vitest; `tsconfig.scripts.json` cubre `scripts/**/*.ts` y `vitest.scripts.config.ts`. Cada paquete extiende la base. Prohibido `.js`.
+  - **Aceptación / Test:** `pnpm typecheck` (`tsc --noEmit` + `tsc --noEmit -p tsconfig.scripts.json`) pasa; inyectar `const x: any` produce error de lint/ts.
 
 - [x] **[F0-13]** Configurar lint de TypeScript con `oxlint`
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `package.json` (raíz), `.oxlintrc.json`
   - **Comando CLI (si aplica):** `pnpm add -D -w oxlint` → verificar flags con `pnpm oxlint --help`
   - **Depende de:** F0-08
-  - **Detalle:** Reglas: denegar `no-explicit-any`, `no-console` (permitido `error`/`warn`), `eqeqeq`, `import/no-duplicates` si soportada; script raíz `lint:ts` sobre `apps packages scripts`.
+  - **Detalle:** Reglas: denegar `no-explicit-any`, `no-console` (permitido `error`/`warn`), `eqeqeq`, `import/no-duplicates` si soportada; script raíz `lint:ts` sobre `src packages scripts`.
   - **Aceptación / Test:** `pnpm lint:ts` pasa en el scaffold y falla ante un `any` introducido a propósito.
 
 - [x] **[F0-14]** Configurar Vitest + jsdom + Testing Library para el frontend
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
-  - **Paquete / Archivos:** `apps/desktop/vitest.config.ts`, `apps/desktop/src/setupTests.ts`, `apps/desktop/src/App.test.tsx`
-  - **Comando CLI (si aplica):** `pnpm --filter desktop add -D vitest jsdom @testing-library/preact`
+  - **Paquete / Archivos:** `vitest.config.ts` (raíz), `src/setupTests.ts`, `src/App.test.tsx`
+  - **Comando CLI (si aplica):** `pnpm add -D vitest jsdom @testing-library/preact`
   - **Depende de:** F0-12
-  - **Detalle:** `environment: "jsdom"`, `setupFiles`, `globals: false`; script `test` con `vitest run`. Test smoke que monta `App`.
-  - **Aceptación / Test:** `pnpm --filter desktop test` pasa en verde y falla si el test se rompe.
+  - **Detalle:** `environment: "jsdom"`, `setupFiles`, `include: ["src/**/*.test.{ts,tsx}"]`, `globals: false`; script raíz `test` con `vitest run`. Test smoke que monta `App`.
+  - **Aceptación / Test:** `pnpm test` pasa en verde y falla si el test se rompe.
 
 - [x] **[F0-15]** Definir scripts raíz de `package.json` (dev, build, typecheck, lint, test, tauri)
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `package.json` (raíz)
   - **Comando CLI (si aplica):** `N/A` (campos sin CLI equivalente)
   - **Depende de:** F0-07, F0-12, F0-13, F0-14
-  - **Detalle:** Scripts: `dev` (`pnpm --filter desktop dev`), `build`, `typecheck` (`pnpm -r --if-present typecheck`), `lint:ts`, `test:ts` (`pnpm -r --if-present test`), `tauri`. Todos los comandos usados por CI deben existir aquí.
+  - **Detalle:** Scripts raíz: `dev` (`vite`), `build` (`tsc --noEmit && vite build`), `preview` (`vite preview`), `typecheck` (`tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json`), `lint:ts` (`oxlint src packages scripts`), `test` (`vitest run`), `test:scripts` (`vitest run --config vitest.scripts.config.ts`), `test:ts` (`pnpm test && pnpm test:scripts`), `tauri` (`tauri`). Todos los comandos usados por CI deben existir aquí. (`pnpm -r --if-present` falla mientras `packages/*` esté vacío; se reintroducirá cuando existan paquetes en F12–F13.)
   - **Aceptación / Test:** Ejecutar cada script localmente sin errores; CI los invocará tal cual.
 
 - [x] **[F0-16]** Verificar y fijar por SHA la última versión de `tauri-apps/tauri-action` y Actions auxiliares
@@ -143,31 +143,31 @@
 - [x] **[F0-18]** Implementar job `lint-and-typecheck`
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.github/workflows/ci-build.yml`
-  - **Comando CLI (si aplica):** `N/A` (pasos: `actions/checkout@<SHA>`, `pnpm/action-setup@<SHA>`, `actions/setup-node@<SHA>` node 24 cache pnpm, `dtolnay/rust-toolchain@<SHA>` stable + rustfmt + clippy, `Swatinem/rust-cache@<SHA>`, `pnpm install --frozen-lockfile`)
+  - **Comando CLI (si aplica):** `N/A` (pasos: `actions/checkout@<SHA>`, `pnpm/action-setup@<SHA>`, `actions/setup-node@<SHA>` node 24 cache pnpm, `dtolnay/rust-toolchain@<SHA>` stable + rustfmt + clippy, `Swatinem/rust-cache@<SHA>` con `workspaces: src-tauri -> target`, `pnpm install --frozen-lockfile`)
   - **Depende de:** F0-17
-  - **Detalle:** Pasos obligatorios: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `pnpm typecheck`, `pnpm lint:ts`, `pnpm build`. Cualquier fallo bloquea `rust-tests`.
+  - **Detalle:** Pasos obligatorios: `cargo fmt --all --check --manifest-path src-tauri/Cargo.toml`, `cargo clippy --workspace --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings`, `pnpm typecheck`, `pnpm lint:ts`, `pnpm build`. Cualquier fallo bloquea `rust-tests`.
   - **Aceptación / Test:** Run verde; forzar un warning de clippy debe hacer fallar el job y detener la cadena.
 
 - [x] **[F0-19]** Implementar job `rust-tests` con `cargo nextest` + JUnit + backtrace completo
   - **Ámbito / Skill:** `CI/Docs`
-  - **Paquete / Archivos:** `.github/workflows/ci-build.yml`, `.config/nextest.toml`
-  - **Comando CLI (si aplica):** Paso `taiki-e/install-action@<SHA>` con tool `nextest` → `cargo nextest run --workspace --profile ci --no-fail-fast` con env `RUST_BACKTRACE=full`
+  - **Paquete / Archivos:** `.github/workflows/ci-build.yml`, `src-tauri/.config/nextest.toml`
+  - **Comando CLI (si aplica):** Paso `taiki-e/install-action@<SHA>` con tool `nextest` → `cargo nextest run --workspace --manifest-path src-tauri/Cargo.toml --profile ci --no-fail-fast` con env `RUST_BACKTRACE=full`
   - **Depende de:** F0-18
-  - **Detalle:** `.config/nextest.toml` con perfil `ci`: `fail-fast = false`, `slow-timeout = { period = "60s", terminate-after = 3 }`, sección `[profile.ci.junit] path = "target/nextest/ci/junit.xml"`. Este job es gate obligatorio del build.
-  - **Aceptación / Test:** El run produce `junit.xml`; un test fallido en `radio-core` impide ejecutar `build-and-package`.
+  - **Detalle:** `src-tauri/.config/nextest.toml` con perfil `ci`: `fail-fast = false`, `slow-timeout = { period = "60s", terminate-after = 3 }`, sección `[profile.ci.junit] path = "junit.xml"` (relativo a la raíz del workspace `src-tauri`, por lo que el informe queda en `src-tauri/target/nextest/ci/junit.xml`). Este job es gate obligatorio del build.
+  - **Aceptación / Test:** El run produce `src-tauri/target/nextest/ci/junit.xml`; un test fallido en `radio-core` impide ejecutar `build-and-package`.
 
 - [x] **[F0-20]** Implementar script TS `scripts/ci/fetch-ffmpeg.ts` para descargar/verificar/renombrar FFmpeg essentials
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `scripts/ci/fetch-ffmpeg.ts`, `scripts/ci/ffmpeg.lock.json`, `scripts/ci/fetch-ffmpeg.test.ts`
   - **Comando CLI (si aplica):** `pnpm add -D -w tsx` → ejecución `pnpm exec tsx scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc`
   - **Depende de:** F0-12, F0-13
-  - **Detalle:** Descarga el zip configurable (URL + SHA-256 fijados en `ffmpeg.lock.json`), verifica hash (si no coincide aborta), extrae `ffmpeg.exe` y `ffmpeg-LICENSE.txt` (o equivalente), lo copia como `src-tauri/binaries/ffmpeg-<triple>.exe`, imprime `ffmpeg -version`. Portable para futuras URLs Linux/macOS.
-  - **Aceptación / Test:** `pnpm --filter desktop test` y test del script verdes; ejecución local genera el binario con sufijo del target triple.
+  - **Detalle:** Descarga el zip configurable (URL + SHA-256 fijados en `ffmpeg.lock.json`), verifica hash (si no coincide aborta), extrae `ffmpeg.exe` y `ffmpeg-LICENSE.txt` (o equivalente), lo copia como `src-tauri/binaries/ffmpeg-<triple>.exe` (caché en `src-tauri/target/ffmpeg-cache`), imprime `ffmpeg -version`. Portable para futuras URLs Linux/macOS.
+  - **Aceptación / Test:** `pnpm test:scripts` verde; ejecución local genera el binario con sufijo del target triple.
 
 - [ ] **[F0-21]** Implementar job `build-and-package` con `tauri-action`, sidecar target-triple y artefactos descargables
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.github/workflows/ci-build.yml`, `src-tauri/tauri.conf.json`
-  - **Comando CLI (si aplica):** `cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc` → `cp target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe` → `pnpm exec tsx scripts/ci/fetch-ffmpeg.ts` → `tauri-apps/tauri-action@<SHA>` con `args: --target x86_64-pc-windows-msvc`
+  - **Comando CLI (si aplica):** `cargo build --release -p radio-ingest --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml` → `cp src-tauri/target/x86_64-pc-windows-msvc/release/radio-ingest.exe src-tauri/binaries/radio-ingest-x86_64-pc-windows-msvc.exe` → `pnpm exec tsx scripts/ci/fetch-ffmpeg.ts --target x86_64-pc-windows-msvc` → `tauri-apps/tauri-action@<SHA>` con `args: --target x86_64-pc-windows-msvc` (la acción detecta `src-tauri` y su workspace; `rust-cache` usa `workspaces: src-tauri -> target`)
   - **Depende de:** F0-19, F0-20
   - **Detalle:** `tauri.conf.json` con `bundle.externalBin: ["binaries/radio-ingest", "binaries/ffmpeg"]`. Subida de artefactos (instalador NSIS/MSI + exe) con `actions/upload-artifact` en cada push/PR; *draft release* solo en tags (`permissions: contents: write` acotado al job). Build sin firma en dev.
   - **Aceptación / Test:** Run verde en `main`; el artefacto descargado contiene instalador + binarios sidecar con sufijo target triple.
@@ -190,32 +190,32 @@
 
 - [ ] **[F0-24]** Validación temprana de SQLCipher + OpenSSL vendored en `windows-latest`
   - **Ámbito / Skill:** `Rust`
-  - **Paquete / Archivos:** `crates/radio-db/Cargo.toml`, `crates/radio-db/src/lib.rs`, `crates/radio-db/tests/sqlcipher_smoke.rs`, `docs/adr/0002-sqlcipher-windows.md`
-  - **Comando CLI (si aplica):** `cargo add -p radio-db rusqlite --features bundled-sqlcipher-vendored-openssl`
+  - **Paquete / Archivos:** `src-tauri/crates/radio-db/Cargo.toml`, `src-tauri/crates/radio-db/src/lib.rs`, `src-tauri/crates/radio-db/tests/sqlcipher_smoke.rs`, `docs/adr/0002-sqlcipher-windows.md`
+  - **Comando CLI (si aplica):** `cargo add -p radio-db rusqlite --features bundled-sqlcipher-vendored-openssl --manifest-path src-tauri/Cargo.toml`
   - **Depende de:** F0-05, F0-19
   - **Detalle:** Test mínimo: abrir DB cifrada con `PRAGMA key`, crear tabla, insertar, cerrar, reabrir con clave correcta (ok) y con clave errónea (error). Medir tiempo de compilación en CI y documentar decisión (vendored-openssl vs alternativa) en el ADR. Riesgo conocido: OpenSSL vendored necesita Perl/NASM en el runner (presentes en `windows-latest`); si falla, evaluar y documentar plan B antes de continuar.
   - **Aceptación / Test:** Job `rust-tests` verde con el test pasando y caché de compilación funcionando entre runs.
 
 - [ ] **[F0-25]** Validación temprana de `symphonia` (decodificación nativa) en CI
   - **Ámbito / Skill:** `Rust`
-  - **Paquete / Archivos:** `crates/radio-dsp/Cargo.toml`, `crates/radio-dsp/tests/symphonia_smoke.rs`, `crates/radio-dsp/tests/fixtures/`
-  - **Comando CLI (si aplica):** `cargo add -p radio-dsp symphonia --features aac,mp3,flac,wav,ogg,vorbis,isomp4,pcm,adpcm` (confirmar nombres con `cargo add symphonia -p radio-dsp --features` si difieren)
+  - **Paquete / Archivos:** `src-tauri/crates/radio-dsp/Cargo.toml`, `src-tauri/crates/radio-dsp/tests/symphonia_smoke.rs`, `src-tauri/crates/radio-dsp/tests/fixtures/`
+  - **Comando CLI (si aplica):** `cargo add -p radio-dsp symphonia --features aac,mp3,flac,wav,ogg,vorbis,isomp4,pcm,adpcm --manifest-path src-tauri/Cargo.toml` (confirmar nombres con `cargo add symphonia -p radio-dsp --features` si difieren)
   - **Depende de:** F0-05, F0-19
   - **Detalle:** Fixtures pequeños y licenciables (WAV generado en test; uno de MP3/FLAC/OGG/Opus). Confirmar en test que Opus **no** está soportado por symphonia y dejarlo documentado para el fallback por FFmpeg (F6-07). Test decodifica al menos WAV + un formato comprimido.
   - **Aceptación / Test:** `rust-tests` verde; el test reporta sample rate, canales y frames decodificados.
 
 - [x] **[F0-26]** Declarar feature flag `asio` aislado (sin romper el build por defecto)
   - **Ámbito / Skill:** `Rust`
-  - **Paquete / Archivos:** `crates/radio-audio/Cargo.toml`, `crates/radio-audio/src/lib.rs`, `docs/adr/0005-asio.md`
+  - **Paquete / Archivos:** `src-tauri/crates/radio-audio/Cargo.toml`, `src-tauri/crates/radio-audio/src/lib.rs`, `docs/adr/0005-asio.md`
   - **Comando CLI (si aplica):** `N/A` (`[features] asio = []` es campo de configuración sin CLI; se conectará a `cpal/asio` en F6-18)
   - **Depende de:** F0-05
   - **Detalle:** Módulo `asio` vacío con `#[cfg(feature = "asio")]`; documentar que el SDK propietario Steinberg **no** se sube al repo público y que la feature es opt-in y solo Windows.
-  - **Aceptación / Test:** `cargo check -p radio-audio` y `cargo check -p radio-audio --features asio` compilan; el job por defecto nunca activa `asio`.
+  - **Aceptación / Test:** `cargo check -p radio-audio --manifest-path src-tauri/Cargo.toml` y `cargo check -p radio-audio --features asio --manifest-path src-tauri/Cargo.toml` compilan; el job por defecto nunca activa `asio`.
 
 - [ ] **[F0-27]** Auditoría de licencias: `cargo-deny`, evidencia de licencia de FFmpeg essentials y `THIRD_PARTY_NOTICES.md`
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `deny.toml`, `THIRD_PARTY_NOTICES.md`, `docs/licenses/ffmpeg-evidence.txt`
-  - **Comando CLI (si aplica):** `cargo install cargo-deny --locked` → `cargo deny init` → `cargo deny check licenses` · `ffmpeg -L` / `ffmpeg -version` / `ffmpeg -encoders` (grep `aac`) volcados a `docs/licenses/ffmpeg-evidence.txt`
+  - **Comando CLI (si aplica):** `cargo install cargo-deny --locked` → `cargo deny init` → `cargo deny check licenses` (desde `src-tauri/` o con `--manifest-path src-tauri/Cargo.toml`) · `ffmpeg -L` / `ffmpeg -version` / `ffmpeg -encoders` (grep `aac`) volcados a `docs/licenses/ffmpeg-evidence.txt`
   - **Depende de:** F0-20, F0-24, F0-25
   - **Detalle:** Determinar y documentar si el build `essentials` descargado es **GPLv3 o LGPL**, confirmar encoder `aac` nativo, ausencia del SDK ASIO en el repo, y política de distribución (sidecar separado vía `externalBin`, no enlazado). Añadir paso `cargo deny check licenses` (o adjudicación) al job lint cuando esté estable.
   - **Aceptación / Test:** `cargo deny check licenses` pasa; `THIRD_PARTY_NOTICES.md` incluye versión/hash del zip de FFmpeg, conclusión de licencia y texto/ubicación de la licencia.

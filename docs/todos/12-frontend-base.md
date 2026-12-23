@@ -101,12 +101,12 @@
   - **Detalle:** Reglas: `packages/ui-*` solo pueden importar `@r7r/shared-*` (nunca otros `ui-*`, `block-*` ni `apps/*`); `packages/block-*` pueden importar `ui-*` y `shared-*`; `apps/*` pueden importar todo; ningún paquete importa `src-tauri` ni `apps/*`; ninguna utilidad usada por ≥ 2 componentes puede duplicarse (heurística: detectar helper declarado en 2+ `ui-*`/`block-*` con mismo nombre exportado fuera de `shared-*` → advertencia/error). Escanea imports estáticos con regex/AST simple sobre `packages/*/src`.
   - **Aceptación / Test:** Test con fixtures de imports legales/ilegales; CI falla si se viola una frontera.
 
-- [ ] **[F12-13]** Validar compatibilidad Zustand + Preact y fijar patrón de consumo
+- [ ] **[F12-13]** Validar Preact Signals (`@preact/signals`) con Preact y fijar patrón de consumo
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
-  - **Paquete / Archivos:** `docs/adr/0007-zustand-preact.md`, `packages/shared-store/src/probe.test.ts`
-  - **Comando CLI (si aplica):** `pnpm --filter desktop list zustand preact`
+  - **Paquete / Archivos:** `docs/adr/0007-preact-signals.md`, `packages/shared-store/src/probe.test.ts`
+  - **Comando CLI (si aplica):** `pnpm list @preact/signals preact`
   - **Depende de:** F0-11, F12-09
-  - **Detalle:** Spike: verificar que `createStore` de `zustand/vanilla` + hook propio con `useSyncExternalStore` (de `preact/compat` o `preact/hooks` según versión instalada) funciona con selectores atómicos y sin re-renders innecesarios; decidir si hace falta alias `react → preact/compat` (solo si se usan hooks de `zustand` de nivel superior) y documentar decisión + versión verificada en el ADR.
+  - **Detalle:** Spike: verificar que `signal`/`computed` y `useSignal`/`useSignalEffect` de `@preact/signals` funcionan con Preact sin re-renders innecesarios; usar `batch` en actualizaciones múltiples y liberar suscripciones en efectos; documentar patrón (signals de módulo para estado compartido, `useSignal` para estado local) + versión verificada en el ADR. Zustand queda prohibido.
   - **Aceptación / Test:** Test: suscripción con selector solo re-renderiza cuando cambia el valor seleccionado (contador de renders); test de actualización inmutable.
 
 - [ ] **[F12-14]** Añadir utilidades CSS de rendimiento y containment en `styles.css`

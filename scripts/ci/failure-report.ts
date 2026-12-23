@@ -157,10 +157,10 @@ function truncateLines(text: string, maxLines: number): string {
 function reproductionCommand(test: FailedTest, commands: string[]): string {
   if (commands.some((command) => command.includes('nextest') || command.includes('cargo test'))) {
     const filter = test.suite.length > 0 ? `${test.suite}::${test.name}` : test.name
-    return `cargo nextest run -E 'test(${filter})'`
+    return `cargo nextest run --manifest-path src-tauri/Cargo.toml -E 'test(${filter})'`
   }
   if (commands.some((command) => command.includes('vitest') || command.includes('test'))) {
-    return `pnpm -r exec vitest run -t "${test.name}"`
+    return `pnpm vitest run -t "${test.name}"`
   }
   return commands[0] ?? '(no command recorded)'
 }

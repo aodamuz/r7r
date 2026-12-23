@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
-@source "./apps/desktop/src";
+@source "./src";
 @source "./packages/ui-*/src";
 @source "./packages/block-*/src";
+@source not "./src-tauri";
 @source not "./.agents";
 @source not "./docs";
 

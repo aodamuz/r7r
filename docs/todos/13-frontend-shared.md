@@ -69,12 +69,12 @@
   - **Detalle:** `interface Transport { request<K>(...); subscribe(handler: (event: RadioEvent) => void): () => void }`; `TauriTransport` usando `invoke` + `listen("radio://event")` de `@tauri-apps/api/event`; `WebSocketTransport` futuro/opcional compatible con el servidor local (F10-05) seleccionable por config de entorno; `subscribeEvent<K extends RadioEvent["kind"]>(kind, cb)` con filtrado y unsubscribe seguro; tolerancia a eventos desconocidos (ignorar con warning).
   - **Aceptación / Test:** Tests con transporte fake: filtrado por tipo, doble unsubscribe, evento malformado no rompe suscriptores.
 
-- [ ] **[F13-09]** Implementar `@r7r/shared-store`: factory de store vanilla + hook Preact con selectores atómicos
+- [ ] **[F13-09]** Implementar `@r7r/shared-store`: signals de Preact + hooks con selectores atómicos
   - **Ámbito / Skill:** `TS [ub-mode: SÍ]`
   - **Paquete / Archivos:** `packages/shared-store/src/createStore.ts`, `packages/shared-store/src/hooks.ts`, `packages/shared-store/tests/store.test.ts`
-  - **Comando CLI (si aplica):** `pnpm exec tsx scripts/new-package.ts shared-store --type shared` → `pnpm --filter @r7r/shared-store add zustand@latest @r7r/shared-types@workspace:*` (verificar `workspace:*`)
+  - **Comando CLI (si aplica):** `pnpm exec tsx scripts/new-package.ts shared-store --type shared` → `pnpm --filter @r7r/shared-store add @preact/signals@latest @r7r/shared-types@workspace:*` (verificar `workspace:*`)
   - **Depende de:** F12-11, F12-13, F13-04
-  - **Detalle:** `createRadioStore<T>(initializer)` basado en `createStore` de `zustand/vanilla` con helper de selectores memoizables; hook `useRadioStore(store, selector, isEqual?)` con `useSyncExternalStore` (patrón fijado en ADR F12-13) y comparador por defecto `Object.is`; helpers `selectShallow`; sin re-renders si el selector devuelve el mismo valor.
+  - **Detalle:** Stores basados en `signal`/`computed` de `@preact/signals` (nunca Zustand): `createRadioStore<T>(initializer)` expone signals de estado y un `computed` por selector memoizable; `useRadioStore(store, selector, isEqual?)` consume el signal con `useComputed`/`useSignal` (patrón fijado en ADR F12-13) y comparador por defecto `Object.is`; helpers `selectShallow`; sin re-renders si el selector devuelve el mismo valor.
   - **Aceptación / Test:** Test de renders (solo re-renderiza al cambiar lo seleccionado); test de `isEqual` custom para arrays/objetos derivados.
 
 - [ ] **[F13-10]** Implementar slices `playbackStore` (decks, transporte, cola) y `metersStore`

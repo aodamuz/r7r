@@ -8,9 +8,9 @@
 
 ```
 ┌──────────────────────────── FRONTEND · pnpm monorepo · TS estricto ─────────────────────────────┐
-│ apps/desktop  (Preact + Vite + Tailwind v4 + Zustand + <canvas>)                                 │
+│ raíz (src/ + packages/*)  (Preact + Vite + Tailwind v4 + Preact Signals + <canvas>)             │
 │   └─ consume: packages/block-*  ──►  packages/ui-*  ──►  packages/shared-*                        │
-│        shared-ipc (invoke/listen tipado) · shared-store (Zustand vanilla + hook Preact)          │
+│        shared-ipc (invoke/listen tipado) · shared-store (Preact Signals: signal/computed + hooks) │
 │        shared-canvas (rAF único + DPR + prefers-reduced-motion) · shared-types (ts-rs golden)    │
 │        todo movimiento: VU/Peak/LUFS, playhead, espectro → <canvas> ; forma de onda → SVG estático│
 └───────────────────────────────────────────────┬──────────────────────────────────────────────────┘

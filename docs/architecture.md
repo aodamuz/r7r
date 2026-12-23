@@ -7,9 +7,9 @@
 
 ```
 ┌──────────────────────────── FRONTEND · pnpm monorepo · TS estricto ─────────────────────────────┐
-│ apps/desktop  (Preact + Vite + Tailwind v4 + Zustand + <canvas>)                                 │
+│ raíz (src/ + packages/*)  (Preact + Vite + Tailwind v4 + Preact Signals + <canvas>)             │
 │   └─ consume: packages/block-*  ──►  packages/ui-*  ──►  packages/shared-*                        │
-│        shared-ipc (invoke/listen tipado) · shared-store (Zustand vanilla + hook Preact)          │
+│        shared-ipc (invoke/listen tipado) · shared-store (Preact Signals: signal/computed + hooks) │
 │        shared-canvas (rAF único + DPR + prefers-reduced-motion) · shared-types (ts-rs golden)    │
 │        todo movimiento: VU/Peak/LUFS, playhead, espectro → <canvas> ; forma de onda → SVG estático│
 └───────────────────────────────────────────────┬──────────────────────────────────────────────────┘
@@ -89,10 +89,10 @@
 
 ## Cimientos actuales (Fase 0)
 
-- `Cargo.toml` raíz: workspace con `resolver = "3"`, `crates/*` y `src-tauri`.
-- `crates/`: `radio-core`, `radio-db`, `radio-dsp`, `radio-audio`, `radio-scheduler`,
+- `src-tauri/Cargo.toml`: package `radio-desktop` y workspace con `resolver = "3"` y `members = ["crates/*"]` (todo Cargo vive en `src-tauri/`).
+- `src-tauri/crates/`: `radio-core`, `radio-db`, `radio-dsp`, `radio-audio`, `radio-scheduler`,
   `radio-api` (lib), `radio-ingest` y `radio-cli` (bin).
-- `apps/desktop`: Vite 8 + Preact + Tailwind CSS v4 + Vitest; `src-tauri`: host Tauri v2
-  (`radio-desktop`).
+- Frontend en la raíz: Vite 8 + Preact + Tailwind CSS v4 + Preact Signals + Vitest (`src/`, `packages/*`, `vite.config.ts`, `vitest.config.ts`); `src-tauri`: host Tauri v2 (`radio-desktop`).
+- `src-tauri/.config/nextest.toml` (perfil `ci` con JUnit en `src-tauri/target/nextest/ci/junit.xml`).
 - `scripts/ci/fetch-ffmpeg.ts` + `ffmpeg.lock.json`: sidecar FFmpeg essentials fijado por SHA-256.
 - `scripts/ci/failure-report.ts`: diagnóstico automático de fallos de CI.

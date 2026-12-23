@@ -5,20 +5,34 @@
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "scripts": {
-    "dev": "pnpm --filter desktop dev",
-    "build": "pnpm --filter desktop build",
-    "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit",
-    "lint:ts": "oxlint apps packages scripts",
-    "test:ts": "pnpm -r --if-present test && vitest run",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
+    "lint:ts": "oxlint src packages scripts",
+    "test": "vitest run",
+    "test:scripts": "vitest run --config vitest.scripts.config.ts",
+    "test:ts": "pnpm test && pnpm test:scripts",
     "tauri": "tauri"
   },
   "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.1",
+    "@testing-library/preact": "^3.2.6",
     "@types/node": "^26.6.12",
     "fflate": "^0.8.4",
+    "jsdom": "^31.3.0",
     "oxlint": "^1.99.0",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "~7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "@tauri-apps/api": "^2.13.0",
+    "preact": "^11.3.0"
   }
 }
