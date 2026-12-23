@@ -220,7 +220,7 @@
   - **Detalle:** Determinar y documentar si el build `essentials` descargado es **GPLv3 o LGPL**, confirmar encoder `aac` nativo, ausencia del SDK ASIO en el repo, y política de distribución (sidecar separado vía `externalBin`, no enlazado). Añadir paso `cargo deny check licenses` (o adjudicación) al job lint cuando esté estable.
   - **Aceptación / Test:** `cargo deny check licenses` pasa; `THIRD_PARTY_NOTICES.md` incluye versión/hash del zip de FFmpeg, conclusión de licencia y texto/ubicación de la licencia.
 
-- [ ] **[F0-28]** Documentar arquitectura base y ADRs iniciales
+- [x] **[F0-28]** Documentar arquitectura base y ADRs iniciales
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `docs/architecture.md`, `docs/adr/0001-cli-first.md`, `docs/adr/0003-codecs-symphonia-ffmpeg.md`, `docs/adr/0004-state-storage.md`
   - **Comando CLI (si aplica):** `N/A`
