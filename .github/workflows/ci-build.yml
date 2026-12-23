@@ -136,24 +136,31 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseDraft: true
-      - name: Stage release installers
+      - name: Stage release files
         shell: pwsh
         run: |
           $out = "ci-artifacts/windows-x64"
           $release = "src-tauri/target/x86_64-pc-windows-msvc/release"
+          $binaries = "src-tauri/binaries"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item "$release/radio-desktop.exe" "$out/"
+          Copy-Item "$binaries/radio-ingest-x86_64-pc-windows-msvc.exe" "$out/"
+          Copy-Item "$binaries/ffmpeg-x86_64-pc-windows-msvc.exe" "$out/"
           Copy-Item "$release/bundle/nsis/*.exe" "$out/"
           Copy-Item "$release/bundle/msi/*.msi" "$out/"
           Get-ChildItem -Path $out -File | Sort-Object Name | Format-Table Name, Length
-      - name: Verify installer pair
+      - name: Verify release files
         shell: pwsh
         run: |
           $out = "ci-artifacts/windows-x64"
           $files = @(Get-ChildItem -Path $out -File)
           $setup = @($files | Where-Object { $_.Name -like "*-setup.exe" })
           $msi = @($files | Where-Object { $_.Extension -eq ".msi" })
-          if ($files.Count -ne 2 -or $setup.Count -ne 1 -or $msi.Count -ne 1) {
-            Write-Error "Expected exactly one NSIS installer and one MSI in $out, found $($files.Count) files"
+          $desktop = @($files | Where-Object { $_.Name -eq "radio-desktop.exe" })
+          $ingest = @($files | Where-Object { $_.Name -like "radio-ingest-*.exe" })
+          $ffmpeg = @($files | Where-Object { $_.Name -like "ffmpeg-*.exe" })
+          if ($files.Count -ne 5 -or $setup.Count -ne 1 -or $msi.Count -ne 1 -or $desktop.Count -ne 1 -or $ingest.Count -ne 1 -or $ffmpeg.Count -ne 1) {
+            Write-Error "Expected exactly 5 files (radio-desktop, radio-ingest sidecar, ffmpeg sidecar, NSIS installer, MSI) in $out, found $($files.Count) files"
             exit 1
           }
       - name: Upload build artifacts
