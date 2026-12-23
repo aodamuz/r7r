@@ -1,0 +1,31 @@
+{
+  "name": "@app/tsconfig",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared strict TypeScript configuration presets for all @app/* packages",
+  "files": [
+    "*.json",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./base.json": "./base.json",
+    "./library.json": "./library.json",
+    "./preact.json": "./preact.json",
+    "./node.json": "./node.json"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

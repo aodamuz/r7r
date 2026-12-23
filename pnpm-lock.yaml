@@ -232,6 +232,104 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
+  packages/locales:
+    devDependencies:
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  packages/localization:
+    devDependencies:
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  packages/tsconfig:
+    devDependencies:
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  packages/ui-context-menu:
+    dependencies:
+      '@app/localization':
+        specifier: workspace:*
+        version: link:../localization
+      '@app/ui-icons':
+        specifier: workspace:*
+        version: link:../ui-icons
+      '@app/ui-primitives':
+        specifier: workspace:*
+        version: link:../ui-primitives
+    devDependencies:
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      preact:
+        specifier: ^11.3.0
+        version: 11.3.0
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+
+  packages/ui-icons:
+    devDependencies:
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      preact:
+        specifier: ^11.3.0
+        version: 11.3.0
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+
+  packages/ui-primitives:
+    dependencies:
+      '@app/ui-icons':
+        specifier: workspace:*
+        version: link:../ui-icons
+    devDependencies:
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      preact:
+        specifier: ^11.3.0
+        version: 11.3.0
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+
+  packages/ui-tooltip:
+    devDependencies:
+      '@app/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      preact:
+        specifier: ^11.3.0
+        version: 11.3.0
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+
 packages:
 
   '@babel/code-frame@7.29.20':

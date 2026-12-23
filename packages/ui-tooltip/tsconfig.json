@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig/preact.json",
+  "include": ["src"]
+}

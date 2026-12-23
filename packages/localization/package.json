@@ -1,0 +1,28 @@
+{
+  "name": "@app/localization",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lightweight localization helper with automatic @app/locales (packages/locales/*.json) language pack discovery for @app/*",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "@app/tsconfig": "workspace:*",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
