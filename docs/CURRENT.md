@@ -140,7 +140,7 @@
   - **Detalle:** `on: push, pull_request, workflow_dispatch` con inputs `enable_unix` (default `false`) y `simulate_failure` (default `false`). `permissions: contents: read` global. `concurrency` por ref. Jobs: `lint-and-typecheck` → `rust-tests` (`needs: [lint-and-typecheck]`) → `build-and-package` (`needs: [lint-and-typecheck, rust-tests]`), todos `runs-on: windows-latest`. Jobs `build-linux`/`build-macos` (`x86_64` + `aarch64`) preparados con `if: inputs.enable_unix == true` (placeholder hasta F16-11).
   - **Aceptación / Test:** Push a `main` dispara el workflow; los 3 jobs aparecen en orden de dependencia (aunque el build aún sea esqueleto).
 
-- [ ] **[F0-18]** Implementar job `lint-and-typecheck`
+- [x] **[F0-18]** Implementar job `lint-and-typecheck`
   - **Ámbito / Skill:** `CI/Docs`
   - **Paquete / Archivos:** `.github/workflows/ci-build.yml`
   - **Comando CLI (si aplica):** `N/A` (pasos: `actions/checkout@<SHA>`, `pnpm/action-setup@<SHA>`, `actions/setup-node@<SHA>` node 24 cache pnpm, `dtolnay/rust-toolchain@<SHA>` stable + rustfmt + clippy, `Swatinem/rust-cache@<SHA>`, `pnpm install --frozen-lockfile`)
