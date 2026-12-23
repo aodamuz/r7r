@@ -15,7 +15,6 @@ ci-logs/
 .agents/
 .agents/skills/
 .claude/skills/
-skills-lock.json
 
 # Local data
 *.db
